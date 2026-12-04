@@ -134,12 +134,33 @@
 
     protected override void OnInitialized()
     {
-        var fragment = new Uri(Nav.Uri).Fragment;
-        if (SnippetLink.TryDecode(fragment, out var shared))
+        LoadFromFragment(Nav.Uri);
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private bool LoadFromFragment(string uri)
+    {
+        if (!SnippetLink.TryDecode(new Uri(uri).Fragment, out var shared) || shared == code)
+            return false;
+
+        code = shared;
+        sampleId = Samples.All.FirstOrDefault(s => s.Code == shared)?.Id ?? CustomId;
+        result = null;
+        return true;
+    }
+
+    // A share link opened while this page is showing changes only the fragment, so the page is not recreated.
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (!LoadFromFragment(e.Location))
+            return;
+
+        await InvokeAsync(async () =>
         {
-            code = shared;
-            sampleId = Samples.All.FirstOrDefault(s => s.Code == shared)?.Id ?? CustomId;
-        }
+            if (editorReady)
+                await JS.InvokeVoidAsync("multiverse.setValue", code);
+            StateHasChanged();
+        });
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -254,6 +275,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        Nav.LocationChanged -= OnLocationChanged;
         try
         {
             await JS.InvokeVoidAsync("multiverse.disposeEditor");

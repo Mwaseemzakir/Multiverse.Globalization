@@ -83,6 +83,8 @@ public sealed class CodeRunner(HttpClient http, LazyAssemblyLoader lazyLoader)
         {
             var actual = ex is TargetInvocationException { InnerException: { } inner } ? inner : ex;
             exception = $"{actual.GetType().FullName}: {actual.Message}";
+            if (actual is MissingMemberException or TypeLoadException)
+                exception += "\nThis part of .NET was trimmed out of the browser build to keep the download small. It works in a normal app.";
         }
         finally
         {
