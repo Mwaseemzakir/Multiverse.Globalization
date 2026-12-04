@@ -362,3 +362,5 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 Claude.md
+# Reference assemblies staged by the build for the C# playground
+samples/Multiverse.Playground/wwwroot/refs/

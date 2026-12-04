@@ -1,0 +1,37 @@
+@* A country select ordered by name, with the flag in each option. *@
+
+<label class="field">
+    <span>@Label</span>
+    <select value="@Value" @onchange="OnChange" aria-label="@Label">
+        @if (AllowEmpty)
+        {
+            <option value="">@EmptyText</option>
+        }
+        @foreach (var c in Options)
+        {
+            <option value="@c.Alpha2Code">@c.Flag @c.Name</option>
+        }
+    </select>
+</label>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Country";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public bool AllowEmpty { get; set; }
+    [Parameter] public string EmptyText { get; set; } = "Any";
+
+    /// <summary>Limits the list, e.g. to countries that use IBANs. Defaults to every current country.</summary>
+    [Parameter] public Func<Country, bool>? Filter { get; set; }
+
+    private IReadOnlyList<Country> Options = [];
+
+    protected override void OnParametersSet() =>
+        Options = Catalog.CurrentCountries.Where(c => Filter?.Invoke(c) ?? true).ToList();
+
+    private Task OnChange(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString();
+        return ValueChanged.InvokeAsync(string.IsNullOrEmpty(value) ? null : value);
+    }
+}

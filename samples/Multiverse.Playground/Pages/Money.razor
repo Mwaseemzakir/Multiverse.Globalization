@@ -1,0 +1,154 @@
+@page "/money"
+
+<PageTitle>Money · Multiverse playground</PageTitle>
+
+<div class="page-head">
+    <h1>Money formatting</h1>
+    <p class="lede">
+        <code>Currency.Format</code> rounds to the currency's minor unit (no decimals for yen, three for the Kuwaiti dinar)
+        and takes its separators from a country's locale, so the same amount reads correctly in every market.
+    </p>
+</div>
+
+<div class="toolbar">
+    <label class="field">
+        <span>Amount</span>
+        <input type="number" step="any" @bind="amount" @bind:event="oninput" />
+    </label>
+    <label class="field">
+        <span>Currency</span>
+        <select @bind="currencyCode">
+            @foreach (var c in currencies)
+            {
+                <option value="@c.Code">@c.Code · @c.Name</option>
+            }
+        </select>
+    </label>
+    <CountryPicker Label="Format for" Value="@localeCountry" ValueChanged="v => localeCountry = v ?? localeCountry" Filter="c => c.Locale is not null" />
+    <label class="field">
+        <span>Symbol</span>
+        <select @bind="position">
+            <option value="@CurrencySymbolPosition.Prefix">Before</option>
+            <option value="@CurrencySymbolPosition.Suffix">After</option>
+            <option value="@CurrencySymbolPosition.None">None</option>
+        </select>
+    </label>
+</div>
+
+<div class="money-result">
+    <p class="money-big">@Currency.Format(amount, Locale, position)</p>
+    <dl class="facts inline">
+        <dt>Rounded</dt><dd class="mono">@Currency.Round(amount).ToString(CultureInfo.InvariantCulture)</dd>
+        <dt>Minor units</dt><dd class="mono">@MinorUnits</dd>
+        <dt>Decimals</dt><dd>@Currency.DecimalPlaces</dd>
+        <dt>ISO number</dt><dd class="mono">@Currency.Number</dd>
+    </dl>
+</div>
+
+<section>
+    <h2>One amount, many markets</h2>
+    <p class="muted">@amount.ToString(CultureInfo.InvariantCulture) in each country's own currency, formatted with that country's separators.</p>
+    <div class="table-wrap">
+        <table class="data">
+            <thead><tr><th>Country</th><th>Currency</th><th class="num">Symbol first</th><th class="num">Symbol last</th><th class="num">Decimals</th></tr></thead>
+            <tbody>
+                @foreach (var c in Showcase)
+                {
+                    <tr>
+                        <td><a class="country-link" href="countries/@c.Alpha2Code"><span class="flag">@c.Flag</span> @c.Name</a></td>
+                        <td class="mono">@c.Currency!.Code</td>
+                        <td class="num mono">@c.Currency.Format(amount, c.Locale, CurrencySymbolPosition.Prefix)</td>
+                        <td class="num mono">@c.Currency.Format(amount, c.Locale, CurrencySymbolPosition.Suffix)</td>
+                        <td class="num">@c.Currency.DecimalPlaces</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section>
+    <h2>All currencies</h2>
+    <label class="field grow">
+        <span>Filter</span>
+        <input type="search" placeholder="Code, name or symbol…" @bind="filter" @bind:event="oninput" />
+    </label>
+    <div class="table-wrap">
+        <table class="data compact">
+            <thead><tr><th>Code</th><th>Name</th><th>Symbol</th><th class="num">Number</th><th class="num">Decimals</th><th>Used in</th></tr></thead>
+            <tbody>
+                @foreach (var c in FilteredCurrencies)
+                {
+                    var users = c.GetCountriesUsingCurrency().Where(u => u.IsCurrent).ToList();
+                    <tr>
+                        <td class="mono"><button class="link mono" @onclick="() => currencyCode = c.Code">@c.Code</button></td>
+                        <td>@c.Name</td>
+                        <td>@c.Symbol</td>
+                        <td class="num mono">@c.Number</td>
+                        <td class="num">@c.DecimalPlaces</td>
+                        <td>
+                            @foreach (var u in users.Take(10))
+                            {
+                                <a class="chip flag-chip" href="countries/@u.Alpha2Code" title="@u.Name">@u.Flag</a>
+                            }
+                            @if (users.Count > 10)
+                            {
+                                <span class="muted"> +@(users.Count - 10)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<CodeSample Code="@SampleCode" />
+
+@code {
+    private static readonly string[] ShowcaseCodes = ["US", "GB", "DE", "FR", "CH", "IN", "JP", "CN", "BR", "SA", "KW", "PK", "ZA", "SE"];
+
+    private readonly IReadOnlyList<Currency> currencies = Currency.GetAll().Where(c => c.Code.Length > 0).OrderBy(c => c.Code).ToList();
+
+    private decimal amount = 1234567.891m;
+    private string currencyCode = "EUR";
+    private string localeCountry = "DE";
+    private CurrencySymbolPosition position = CurrencySymbolPosition.Suffix;
+    private string filter = "";
+
+    private Currency Currency => Currency.GetCurrency(currencyCode);
+    private CountryLocale? Locale => Country.GetCountry(localeCountry).Locale;
+
+    private IEnumerable<Country> Showcase =>
+        ShowcaseCodes.Select(Country.GetCountry).Where(c => c.Currency is not null);
+
+    private IEnumerable<Currency> FilteredCurrencies => filter.Trim().Length == 0
+        ? currencies
+        : currencies.Where(c =>
+            c.Code.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            c.Name.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            c.Symbol == filter.Trim());
+
+    private string MinorUnits
+    {
+        get
+        {
+            try
+            {
+                return Currency.ToMinorUnits(amount).ToString("N0", CultureInfo.InvariantCulture);
+            }
+            catch (OverflowException)
+            {
+                return "too large";
+            }
+        }
+    }
+
+    private string SampleCode => $$"""
+        var currency = Currency.GetCurrency("{{currencyCode}}");
+        var locale = Country.GetCountry("{{localeCountry}}").Locale;
+
+        Console.WriteLine(currency.Format({{amount.ToString(CultureInfo.InvariantCulture)}}m, locale, CurrencySymbolPosition.{{position}}));
+        Console.WriteLine(currency.ToMinorUnits({{amount.ToString(CultureInfo.InvariantCulture)}}m));   // for storage as an integer
+        """;
+}

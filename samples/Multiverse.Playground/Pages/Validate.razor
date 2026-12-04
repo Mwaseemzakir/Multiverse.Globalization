@@ -1,0 +1,277 @@
+@page "/validate"
+@inject NavigationManager Nav
+
+<PageTitle>Validators · Multiverse playground</PageTitle>
+
+<div class="page-head">
+    <h1>Validators</h1>
+    <p class="lede">Type or paste a value. It is checked on every keystroke by the same code that runs on your server, and nothing leaves the page.</p>
+</div>
+
+<div class="tabs" role="tablist">
+    @foreach (var (id, label) in Tabs)
+    {
+        <button role="tab" aria-selected="@(tab == id)" class="@(tab == id ? "active" : "")" @onclick="() => SetTab(id)">@label</button>
+    }
+</div>
+
+@switch (tab)
+{
+    case "vat":
+        <section class="validator">
+            <label class="field big">
+                <span>VAT number</span>
+                <input value="@vatInput" @oninput="e => vatInput = e.Value?.ToString() ?? string.Empty" placeholder="DE123456789" spellcheck="false" />
+            </label>
+            <p class="examples">
+                Examples:
+                @foreach (var ex in new[] { "DE123456789", "FR40303265045", "ATU13585627", "GB123456789", "CHE-123.456.789 MWST", "DE12345" })
+                {
+                    <button class="chip" @onclick="() => vatInput = ex">@ex</button>
+                }
+            </p>
+            @if (vatInput.Trim().Length > 0)
+            {
+                @if (VatNumber.TryParse(vatInput, out var vat))
+                {
+                    <div class="verdict ok">
+                        <strong>✓ Valid format</strong>
+                        <dl class="facts">
+                            <dt>Normalised</dt><dd class="mono">@vat!.ToString()</dd>
+                            <dt>Country</dt><dd>@vat.Country.Flag @vat.Country.Name</dd>
+                            <dt>Prefix</dt><dd class="mono">@vat.Prefix</dd>
+                            <dt>Number</dt><dd class="mono">@vat.Number</dd>
+                            <dt>EU VAT</dt><dd>@(vat.IsEu ? "Yes, checkable in VIES" : "No")</dd>
+                        </dl>
+                    </div>
+                }
+                else
+                {
+                    var format = VatNumberHelper.GetFormatForPrefix(new string(vatInput.Trim().Take(2).ToArray()).ToUpperInvariant());
+                    <div class="verdict bad">
+                        <strong>✗ Not a valid VAT number</strong>
+                        <p>
+                            @if (format is null)
+                            {
+                                <text>It must start with a known country prefix such as DE, FR or GB.</text>
+                            }
+                            else
+                            {
+                                <text>@format.CountryCode numbers look like <code>@format.Example</code>.</text>
+                            }
+                        </p>
+                    </div>
+                }
+            }
+            <details>
+                <summary>All @VatNumberHelper.All.Count formats</summary>
+                <table class="data compact">
+                    <thead><tr><th>Prefix</th><th>Country</th><th>Example</th><th>Pattern</th></tr></thead>
+                    <tbody>
+                        @foreach (var f in VatNumberHelper.All.Values.OrderBy(f => f.Prefix))
+                        {
+                            <tr><td class="mono">@f.Prefix</td><td>@(Country.GetCountryOrDefault(f.CountryCode)?.Name)</td><td class="mono">@f.Example</td><td class="mono wrap">@f.Pattern</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+            <p class="muted small">Format and check-digit validation only. Whether a number is registered needs the tax authority's service, such as VIES.</p>
+            <CodeSample Code="@VatSample" />
+        </section>
+        break;
+
+    case "phone":
+        <section class="validator">
+            <div class="toolbar">
+                <CountryPicker Value="@phoneCountry" ValueChanged="v => phoneCountry = v ?? phoneCountry" Filter="c => c.PhoneFormat is not null" />
+                <label class="field big grow">
+                    <span>Phone number</span>
+                    <input value="@phoneInput" @oninput="e => phoneInput = e.Value?.ToString() ?? string.Empty" placeholder="Any format" spellcheck="false" inputmode="tel" />
+                </label>
+            </div>
+            @{ var pc = Country.GetCountry(phoneCountry); }
+            <p class="muted">
+                @pc.Name: calling code <code>@pc.CallingCode</code>
+                @if (pc.PhoneFormat is { } pf)
+                {
+                    <text>, national numbers are @(pf.MinLength == pf.MaxLength ? $"{pf.MinLength}" : $"{pf.MinLength}–{pf.MaxLength}") digits, trunk prefix <code>@(pf.TrunkPrefix.Length > 0 ? pf.TrunkPrefix : "none")</code></text>
+                }
+            </p>
+            @if (phoneInput.Trim().Length > 0)
+            {
+                @if (pc.TryParsePhoneNumber(phoneInput, out var number))
+                {
+                    <div class="verdict ok">
+                        <strong>✓ Valid @pc.Name number</strong>
+                        <dl class="facts">
+                            <dt>E.164</dt><dd class="mono">@number!.ToE164()</dd>
+                            <dt>International</dt><dd class="mono">@number.ToInternational()</dd>
+                            <dt>National</dt><dd class="mono">@number.ToNational()</dd>
+                            <dt>National number</dt><dd class="mono">@number.NationalNumber</dd>
+                        </dl>
+                    </div>
+                }
+                else
+                {
+                    <div class="verdict bad">
+                        <strong>✗ Not a valid @pc.Name number</strong>
+                        <p>Check the digit count, or that an international number starts with @pc.CallingCode.</p>
+                    </div>
+                }
+            }
+            <CodeSample Code="@PhoneSample" />
+        </section>
+        break;
+
+    case "postal":
+        <section class="validator">
+            <div class="toolbar">
+                <CountryPicker Value="@postalCountry" ValueChanged="v => postalCountry = v ?? postalCountry" />
+                @{ var pcountry = Country.GetCountry(postalCountry); }
+                <label class="field big grow">
+                    <span>@pcountry.AddressForm.PostalCodeLabel</span>
+                    <input value="@postalInput" @oninput="e => postalInput = e.Value?.ToString() ?? string.Empty" spellcheck="false" disabled="@(!pcountry.AddressForm.HasPostalCodes)" />
+                </label>
+            </div>
+            @if (pcountry.Locale is not { HasPostalCodes: true } locale)
+            {
+                <div class="verdict neutral"><strong>@pcountry.Name does not use postal codes.</strong> <code>AddressForm.HasPostalCodes</code> is false, so a form can hide the field.</div>
+            }
+            else
+            {
+                <p class="muted">Pattern: <code class="wrap">@locale.PostalCodeFormat</code></p>
+                @if (postalInput.Trim().Length > 0)
+                {
+                    @if (locale.IsValidPostalCode(postalInput))
+                    {
+                        <div class="verdict ok"><strong>✓ Valid @pcountry.AddressForm.PostalCodeLabel.ToLowerInvariant() for @pcountry.Name</strong></div>
+                    }
+                    else
+                    {
+                        <div class="verdict bad"><strong>✗ Not a valid @pcountry.AddressForm.PostalCodeLabel.ToLowerInvariant() for @pcountry.Name</strong></div>
+                    }
+                }
+            }
+            <CodeSample Code="@PostalSample" />
+        </section>
+        break;
+
+    default:
+        <section class="validator">
+            <label class="field big">
+                <span>IBAN</span>
+                <input value="@ibanInput" @oninput="e => ibanInput = e.Value?.ToString() ?? string.Empty" placeholder="GB29 NWBK 6016 1331 9268 19" spellcheck="false" />
+            </label>
+            <p class="examples">
+                Examples:
+                @foreach (var ex in new[] { "GB29 NWBK 6016 1331 9268 19", "DE89370400440532013000", "FR1420041010050500013M02606", "PK36SCBL0000001123456702", "GB29NWBK60161331926818", "US12345" })
+                {
+                    <button class="chip" @onclick="() => ibanInput = ex">@ex</button>
+                }
+            </p>
+            @if (ibanInput.Trim().Length > 0)
+            {
+                var error = Iban.Validate(ibanInput);
+                @if (error == IbanError.None && Iban.TryParse(ibanInput, out var iban))
+                {
+                    <div class="verdict ok">
+                        <strong>✓ Valid IBAN</strong>
+                        <dl class="facts">
+                            <dt>Print format</dt><dd class="mono">@iban!.ToPrintFormat()</dd>
+                            <dt>Country</dt><dd>@iban.Country?.Flag @iban.Country?.Name</dd>
+                            <dt>Check digits</dt><dd class="mono">@iban.CheckDigits</dd>
+                            <dt>BBAN</dt><dd class="mono">@iban.Bban</dd>
+                            <dt>Structure</dt><dd class="mono">@iban.Format.BbanStructure (@iban.Format.Length characters)</dd>
+                        </dl>
+                    </div>
+                }
+                else
+                {
+                    <div class="verdict bad">
+                        <strong>✗ @Catalog.Words(error)</strong>
+                        <p>@IbanHint(error, ibanInput)</p>
+                    </div>
+                }
+            }
+            <details>
+                <summary>All @IbanHelper.All.Count IBAN countries</summary>
+                <table class="data compact">
+                    <thead><tr><th>Country</th><th class="num">Length</th><th>BBAN structure</th></tr></thead>
+                    <tbody>
+                        @foreach (var f in IbanHelper.All.Values.OrderBy(f => f.CountryCode))
+                        {
+                            var c = Country.GetCountryOrDefault(f.CountryCode);
+                            <tr><td>@c?.Flag @(c?.Name ?? f.CountryCode)</td><td class="num">@f.Length</td><td class="mono">@f.BbanStructure</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+            <CodeSample Code="@IbanSample" />
+        </section>
+        break;
+}
+
+@code {
+    private static readonly (string Id, string Label)[] Tabs =
+        [("iban", "IBAN"), ("vat", "VAT number"), ("phone", "Phone number"), ("postal", "Postal code")];
+
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
+
+    private string tab = "iban";
+    private string ibanInput = "GB29 NWBK 6016 1331 9268 19";
+    private string vatInput = "DE123456789";
+    private string phoneCountry = "PK";
+    private string phoneInput = "0300-1234567";
+    private string postalCountry = "GB";
+    private string postalInput = "SW1A 1AA";
+
+    protected override void OnParametersSet() =>
+        tab = Tabs.Any(t => t.Id == TabQuery) ? TabQuery! : "iban";
+
+    private void SetTab(string id) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("tab", id == "iban" ? null : id), replace: true);
+
+    private static string Clean(string s) => s.Trim().Replace("\\", "").Replace("\"", "");
+
+    private static string IbanHint(IbanError error, string input) => error switch
+    {
+        IbanError.Empty => "Enter an IBAN.",
+        IbanError.InvalidCharacters => "Only letters, digits and spaces are allowed.",
+        IbanError.UnsupportedCountry => $"“{new string(input.Trim().Take(2).ToArray()).ToUpperInvariant()}” is not a country that issues IBANs.",
+        IbanError.InvalidLength => IbanHelper.GetFormat(new string(input.Trim().Take(2).ToArray())) is { } f
+            ? $"{f.CountryCode} IBANs have exactly {f.Length} characters; this has {input.Count(char.IsLetterOrDigit)}."
+            : "The length is wrong for this country.",
+        IbanError.InvalidStructure => "The characters are not in the pattern this country's banks use.",
+        IbanError.InvalidChecksum => "The check digits do not match. A digit is probably mistyped or two are swapped.",
+        _ => "",
+    };
+
+    private string VatSample => $$"""
+                if (VatNumber.TryParse("{{Clean(vatInput)}}", out var vat))
+                    Console.WriteLine($"{vat!} is a {vat.Country.Name} VAT number (EU: {vat.IsEu})");
+                else
+                    Console.WriteLine("Not a valid VAT number");
+                """;
+
+    private string PhoneSample => $$"""
+                var country = Country.GetCountry("{{phoneCountry}}");
+                if (country.TryParsePhoneNumber("{{Clean(phoneInput)}}", out var number))
+                    Console.WriteLine($"{number!.ToE164()}  ({number.ToNational()})");
+                else
+                    Console.WriteLine("Not a valid number");
+                """;
+
+    private string PostalSample => $$"""
+                var locale = Country.GetCountry("{{postalCountry}}").Locale!;
+                Console.WriteLine(locale.IsValidPostalCode("{{Clean(postalInput)}}"));
+                """;
+
+    private string IbanSample => $$"""
+                var input = "{{Clean(ibanInput)}}";
+                var error = Iban.Validate(input);          // None, InvalidChecksum, InvalidLength, ...
+                Console.WriteLine(error);
+
+                if (Iban.TryParse(input, out var iban))
+                    Console.WriteLine($"{iban!.ToPrintFormat()} ({iban.Country?.Name})");
+                """;
+}

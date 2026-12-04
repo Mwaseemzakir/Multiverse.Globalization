@@ -1,0 +1,290 @@
+@page "/holidays"
+@inject NavigationManager Nav
+
+<PageTitle>Holidays · Multiverse playground</PageTitle>
+
+<div class="page-head">
+    <h1>Holidays &amp; business days</h1>
+    <p class="lede">
+        Fixed dates, Easter-based days, Islamic and lunisolar holidays, and the country's rule for holidays that fall on a weekend.
+        All are calculated locally for any year. Pick a region to add its own holidays.
+    </p>
+</div>
+
+<div class="toolbar">
+    <CountryPicker Value="@countryCode" ValueChanged="OnCountryChanged" />
+    <label class="field">
+        <span>Region</span>
+        <select value="@regionCode" @onchange="OnRegionChanged" disabled="@(regions.Count == 0)">
+            <option value="">@(regions.Count == 0 ? "No regional calendars" : "National only")</option>
+            @foreach (var s in regions)
+            {
+                <option value="@s.Code">@s.Name</option>
+            }
+        </select>
+    </label>
+    <div class="field">
+        <span>Year</span>
+        <div class="stepper">
+            <button class="ghost" @onclick="() => SetYear(year - 1)" aria-label="Previous year">‹</button>
+            <strong>@year</strong>
+            <button class="ghost" @onclick="() => SetYear(year + 1)" aria-label="Next year">›</button>
+        </div>
+    </div>
+</div>
+
+<div class="summary-row">
+    <div><strong>@holidays.Count</strong><span>holidays</span></div>
+    <div><strong>@workingDays</strong><span>working days in @year</span></div>
+    <div><strong>@string.Join(" + ", calendar.WeekendDays.Select(d => d.ToString()[..3]))</strong><span>weekend</span></div>
+    <div><strong class="small-strong">@Catalog.Words(calendar.ObservanceRule)</strong><span>when a holiday hits the weekend</span></div>
+</div>
+
+<div class="holidays-layout">
+    <section>
+        <h2>Calendar</h2>
+        <div class="year-grid">
+            @for (var m = 1; m <= 12; m++)
+            {
+                var first = new DateTime(year, m, 1);
+                var lead = ((int)first.DayOfWeek - (int)weekStart + 7) % 7;
+                <div class="month">
+                    <h3>@first.ToString("MMMM", CultureInfo.InvariantCulture)</h3>
+                    <div class="days">
+                        @for (var i = 0; i < 7; i++)
+                        {
+                            <span class="dow">@(((DayOfWeek)(((int)weekStart + i) % 7)).ToString()[..2])</span>
+                        }
+                        @for (var i = 0; i < lead; i++)
+                        {
+                            <span></span>
+                        }
+                        @for (var d = 1; d <= DateTime.DaysInMonth(year, m); d++)
+                        {
+                            var date = new DateTime(year, m, d);
+                            var names = byDate.TryGetValue(date, out var list) ? list : null;
+                            var observed = observedOnly.Contains(date);
+                            <span class="@DayClass(date, names, observed)" title="@(names is null ? (observed ? "Observed holiday" : null) : string.Join(", ", names))">@d</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <p class="legend">
+            <span class="day holiday">1</span> holiday
+            <span class="day observed">1</span> observed in lieu
+            <span class="day weekend">1</span> weekend
+            <span class="day today">1</span> today
+        </p>
+    </section>
+
+    <section>
+        <h2>All holidays</h2>
+        <ul class="holiday-list">
+            @foreach (var h in holidays)
+            {
+                <li class="@(h.Date < DateTime.Today ? "past" : "")">
+                    <span class="date">@Catalog.ShortDate(h.Date)</span>
+                    <span>
+                        @h.Name
+                        @if (h.IsSubstituted)
+                        {
+                            <span class="muted"> · observed @Catalog.ShortDate(h.ObservedDate)</span>
+                        }
+                        @if (h.IsRegional)
+                        {
+                            <span class="tag">regional</span>
+                        }
+                        @if (h.IsEstimated)
+                        {
+                            <span class="tag" title="Depends on a moon sighting; the date is calculated">estimated</span>
+                        }
+                    </span>
+                    <span class="tag type-@h.Type.ToString().ToLowerInvariant()">@h.Type</span>
+                </li>
+            }
+        </ul>
+        @if (calendar.ExcludedNationalHolidays.Count > 0)
+        {
+            <p class="muted small">Not observed in this region: @string.Join(", ", calendar.ExcludedNationalHolidays).</p>
+        }
+    </section>
+</div>
+
+<section class="panel calc">
+    <h2>Business-day calculator</h2>
+    <div class="calc-grid">
+        <div>
+            <h3>Add business days</h3>
+            <div class="toolbar tight">
+                <label class="field"><span>Start</span><input type="date" @bind="addFrom" /></label>
+                <label class="field narrow"><span>Days</span><input type="number" @bind="addDays" @bind:event="oninput" /></label>
+            </div>
+            <p class="result">@AddResult</p>
+        </div>
+        <div>
+            <h3>Count business days</h3>
+            <div class="toolbar tight">
+                <label class="field"><span>From</span><input type="date" @bind="countFrom" /></label>
+                <label class="field"><span>To</span><input type="date" @bind="countTo" /></label>
+            </div>
+            <p class="result">@CountResult</p>
+        </div>
+        <div>
+            <h3>Is it a working day?</h3>
+            <div class="toolbar tight">
+                <label class="field"><span>Date</span><input type="date" @bind="checkDate" /></label>
+            </div>
+            <p class="result">@CheckResult</p>
+        </div>
+    </div>
+</section>
+
+<CodeSample Code="@SampleCode" />
+
+@code {
+    [SupplyParameterFromQuery(Name = "country")] public string? CountryQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "region")] public string? RegionQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "year")] public int? YearQuery { get; set; }
+
+    private string countryCode = "US";
+    private string regionCode = "";
+    private int year = DateTime.Today.Year;
+
+    private Country country = default!;
+    private HolidayCalendar calendar = default!;
+    private List<Subdivision> regions = [];
+    private IReadOnlyList<HolidayOccurrence> holidays = [];
+    private Dictionary<DateTime, List<string>> byDate = [];
+    private HashSet<DateTime> observedOnly = [];
+    private DayOfWeek weekStart;
+    private int workingDays;
+
+    private DateTime addFrom = DateTime.Today;
+    private int addDays = 10;
+    private DateTime countFrom = DateTime.Today;
+    private DateTime countTo = DateTime.Today.AddMonths(1);
+    private DateTime checkDate = DateTime.Today;
+
+    protected override void OnParametersSet()
+    {
+        countryCode = Country.GetCountryOrDefault(CountryQuery ?? "")?.Alpha2Code ?? "US";
+        year = YearQuery is >= 1900 and <= 2200 ? YearQuery.Value : DateTime.Today.Year;
+        regionCode = RegionQuery ?? "";
+        Load();
+    }
+
+    private void Load()
+    {
+        country = Country.GetCountry(countryCode);
+
+        // Only subdivisions whose calendar differs from the national one are worth offering.
+        regions = country.Subdivisions
+            .Where(s => RegionalHolidayHelper.All.ContainsKey(s.Code) || RegionalHolidayHelper.Exclusions.ContainsKey(s.Code))
+            .OrderBy(s => s.Name)
+            .ToList();
+        if (regions.All(s => !s.Code.Equals(regionCode, StringComparison.OrdinalIgnoreCase)))
+            regionCode = "";
+
+        calendar = regionCode.Length > 0 ? country.GetHolidayCalendar(regionCode) : country.HolidayCalendar;
+        holidays = calendar.GetHolidays(year);
+        weekStart = country.Locale?.WeekStartDay ?? DayOfWeek.Monday;
+
+        byDate = holidays.GroupBy(h => h.Date).ToDictionary(g => g.Key, g => g.Select(h => h.Name).ToList());
+        observedOnly = holidays.Where(h => h.IsSubstituted).Select(h => h.ObservedDate).Where(d => !byDate.ContainsKey(d)).ToHashSet();
+        workingDays = calendar.CountBusinessDays(new DateTime(year, 1, 1), new DateTime(year, 12, 31));
+    }
+
+    private void Navigate() =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["country"] = countryCode,
+            ["region"] = regionCode.Length > 0 ? regionCode : null,
+            ["year"] = year == DateTime.Today.Year ? null : year,
+        }), replace: true);
+
+    private void OnCountryChanged(string? code)
+    {
+        countryCode = code ?? "US";
+        regionCode = "";
+        Navigate();
+    }
+
+    private void OnRegionChanged(ChangeEventArgs e)
+    {
+        regionCode = e.Value?.ToString() ?? "";
+        Navigate();
+    }
+
+    private void SetYear(int value)
+    {
+        year = Math.Clamp(value, 1900, 2200);
+        Navigate();
+    }
+
+    private string DayClass(DateTime date, List<string>? names, bool observed)
+    {
+        var css = "day";
+        if (names is not null) css += " holiday";
+        else if (observed) css += " observed";
+        else if (calendar.IsWeekend(date)) css += " weekend";
+        if (date == DateTime.Today) css += " today";
+        return css;
+    }
+
+    private string AddResult
+    {
+        get
+        {
+            try
+            {
+                var result = calendar.AddBusinessDays(addFrom, addDays);
+                return $"{Catalog.Date(result)}";
+            }
+            catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+            {
+                return ex.Message;
+            }
+        }
+    }
+
+    private string CountResult
+    {
+        get
+        {
+            try
+            {
+                var n = calendar.CountBusinessDays(countFrom, countTo);
+                return $"{n} business day{(n == 1 ? "" : "s")}";
+            }
+            catch (ArgumentException ex)
+            {
+                return ex.Message;
+            }
+        }
+    }
+
+    private string CheckResult
+    {
+        get
+        {
+            var on = calendar.GetHolidaysOn(checkDate);
+            if (on.Count > 0)
+                return $"No: {string.Join(", ", on.Select(h => h.Name))}";
+            if (calendar.IsWeekend(checkDate))
+                return $"No: {checkDate.DayOfWeek} is a weekend day";
+            return $"Yes. Next working day after it: {Catalog.Date(calendar.NextWorkingDay(checkDate))}";
+        }
+    }
+
+    private string SampleCode => $$"""
+        var country = Country.GetCountry("{{countryCode}}");
+        var calendar = {{(regionCode.Length > 0 ? $"country.GetHolidayCalendar(\"{regionCode}\")" : "country.HolidayCalendar")}};
+
+        foreach (var h in calendar.GetHolidays({{year}}))
+            Console.WriteLine($"{h.Date:ddd d MMM}  {h.Name}{(h.IsSubstituted ? $" (observed {h.ObservedDate:d MMM})" : "")}");
+
+        var start = new DateTime({{addFrom.Year}}, {{addFrom.Month}}, {{addFrom.Day}});
+        Console.WriteLine($"{{addDays}} business days after {start:d MMM}: {calendar.AddBusinessDays(start, {{addDays}}):ddd d MMM yyyy}");
+        """;
+}

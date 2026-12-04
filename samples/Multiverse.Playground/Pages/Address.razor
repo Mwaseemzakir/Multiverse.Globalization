@@ -1,0 +1,183 @@
+@page "/address"
+@inject NavigationManager Nav
+
+<PageTitle>Address forms · Multiverse playground</PageTitle>
+
+<div class="page-head">
+    <h1>Address forms</h1>
+    <p class="lede">
+        <code>Country.AddressForm</code> tells a checkout form which fields to show, what to call them and which are required.
+        <code>Validate</code> explains what is wrong, and <code>Locale.FormatAddress</code> lays the address out for an envelope.
+    </p>
+</div>
+
+<div class="toolbar">
+    <CountryPicker Label="Ship to" Value="@countryCode" ValueChanged="OnCountryChanged" />
+</div>
+
+<div class="address-layout">
+    <form class="panel address-form" @onsubmit="() => touched = true" @onsubmit:preventDefault="true">
+        <h2>@country.Flag Shipping address</h2>
+
+        <label class="field">
+            <span>Street address <em class="req">required</em></span>
+            <input @bind="street" @bind:event="oninput" autocomplete="street-address" class="@Invalid(AddressField.Street)" />
+            @Error(AddressField.Street)
+        </label>
+
+        <label class="field">
+            <span>City @(form.RequiresCity ? Required : Optional)</span>
+            <input @bind="city" @bind:event="oninput" autocomplete="address-level2" class="@Invalid(AddressField.City)" />
+            @Error(AddressField.City)
+        </label>
+
+        <label class="field">
+            <span>@form.StateLabel @(form.RequiresState ? Required : Optional)</span>
+            @if (form.StateOptions.Count > 0)
+            {
+                <select @bind="state" class="@Invalid(AddressField.State)">
+                    <option value="">Choose…</option>
+                    @foreach (var s in form.StateOptions)
+                    {
+                        <option value="@s.Code">@s.Name</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <input @bind="state" @bind:event="oninput" autocomplete="address-level1" class="@Invalid(AddressField.State)" />
+            }
+            @Error(AddressField.State)
+        </label>
+
+        @if (form.HasPostalCodes)
+        {
+            <label class="field">
+                <span>@form.PostalCodeLabel @(form.RequiresPostalCode ? Required : Optional)</span>
+                <input @bind="postal" @bind:event="oninput" autocomplete="postal-code" class="@Invalid(AddressField.PostalCode)" />
+                @Error(AddressField.PostalCode)
+            </label>
+        }
+        else
+        {
+            <p class="muted small">@country.Name does not use postal codes, so the field is hidden.</p>
+        }
+
+        <button class="primary" type="submit">Check address</button>
+        @if (touched)
+        {
+            @if (errors.Count == 0)
+            {
+                <p class="verdict ok small-verdict">✓ Address is complete and valid for @country.Name.</p>
+            }
+            else
+            {
+                <p class="verdict bad small-verdict">✗ @errors.Count problem@(errors.Count == 1 ? "" : "s") to fix.</p>
+            }
+        }
+    </form>
+
+    <div>
+        <section class="panel">
+            <h2>Envelope</h2>
+            <pre class="address envelope">@Formatted</pre>
+            <label class="check"><input type="checkbox" @bind="international" /> Add the country line (international mail)</label>
+        </section>
+
+        <section class="panel">
+            <h2>Rules for @country.Name</h2>
+            <dl class="facts">
+                <dt>City</dt><dd>@(form.RequiresCity ? "Required" : "Optional")</dd>
+                <dt>@form.StateLabel</dt><dd>@(form.RequiresState ? "Required" : "Optional")@(form.StateOptions.Count > 0 ? $", one of {form.StateOptions.Count}" : "")</dd>
+                <dt>@form.PostalCodeLabel</dt><dd>@(form.HasPostalCodes ? (form.RequiresPostalCode ? "Required" : "Optional") : "Not used")</dd>
+                @if (country.Locale is { HasPostalCodes: true } locale)
+                {
+                    <dt>Pattern</dt><dd><code class="wrap">@locale.PostalCodeFormat</code></dd>
+                }
+                @if (country.Locale is { AddressFormat.Length: > 0 } l2)
+                {
+                    <dt>Template</dt><dd><code class="wrap">@l2.AddressFormat.Replace("\n", " ⏎ ")</code></dd>
+                }
+            </dl>
+        </section>
+    </div>
+</div>
+
+<CodeSample Code="@SampleCode" />
+
+@code {
+    [SupplyParameterFromQuery(Name = "country")] public string? CountryQuery { get; set; }
+
+    private static readonly RenderFragment Required = @<em class="req">required</em>;
+    private static readonly RenderFragment Optional = @<em class="opt">optional</em>;
+
+    private string countryCode = "US";
+    private Country country = default!;
+    private AddressForm form = default!;
+    private string street = "1600 Amphitheatre Parkway";
+    private string city = "Mountain View";
+    private string state = "US-CA";
+    private string postal = "94043";
+    private bool international = true;
+    private bool touched = true;
+
+    private IReadOnlyList<AddressValidationError> errors =>
+        form.Validate(street, city, state, form.HasPostalCodes ? postal : null);
+
+    protected override void OnParametersSet()
+    {
+        var requested = Country.GetCountryOrDefault(CountryQuery ?? "")?.Alpha2Code ?? "US";
+        if (requested != countryCode || country is null)
+        {
+            countryCode = requested;
+            country = Country.GetCountry(countryCode);
+            form = country.AddressForm;
+            if (countryCode != "US")
+            {
+                street = city = state = postal = "";
+                touched = false;
+            }
+        }
+    }
+
+    private void OnCountryChanged(string? code) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("country", code), replace: true);
+
+    private string Invalid(AddressField field) => touched && errors.Any(e => e.Field == field) ? "invalid" : "";
+
+    private RenderFragment? Error(AddressField field)
+    {
+        var error = touched ? errors.FirstOrDefault(e => e.Field == field) : null;
+        return error is null ? null : @<span class="field-error">@error.Message</span>;
+    }
+
+    private string StateName =>
+        form.StateOptions.FirstOrDefault(s => s.Code == state)?.Name is { } name
+            // Many countries print the short code (CA, NSW); fall back to the name otherwise.
+            ? (state.Contains('-') ? state[(state.IndexOf('-') + 1)..] : state)
+            : state;
+
+    private string Formatted
+    {
+        get
+        {
+            var text = country.Locale?.FormatAddress(street, city, StateName, form.HasPostalCodes ? postal : null, international ? country.Name : null)
+                ?? string.Join("\n", new[] { street, city, state, postal }.Where(s => s.Length > 0));
+            return text.Length > 0 ? text : "Start typing an address…";
+        }
+    }
+
+    private string SampleCode => $$"""
+        var country = Country.GetCountry("{{countryCode}}");
+        var form = country.AddressForm;
+
+        Console.WriteLine($"{form.StateLabel} required: {form.RequiresState}, {form.PostalCodeLabel} required: {form.RequiresPostalCode}");
+
+        foreach (var error in form.Validate("{{Clean(street)}}", "{{Clean(city)}}", "{{Clean(state)}}", "{{Clean(postal)}}"))
+            Console.WriteLine($"✗ {error.Field}: {error.Message}");
+
+        Console.WriteLine(country.Locale?.FormatAddress("{{Clean(street)}}", "{{Clean(city)}}", "{{Clean(StateName)}}", "{{Clean(postal)}}", country.Name));
+        """;
+
+    private static string Clean(string s) => s.Trim().Replace("\\", "").Replace("\"", "");
+}

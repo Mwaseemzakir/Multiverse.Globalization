@@ -1,0 +1,17 @@
+@* The C# that produces what the page shows, with a button that opens it in the C# playground. *@
+
+<details class="code-sample" open="@Open">
+    <summary>
+        <span>@Title</span>
+        <a class="run-this" href="@PlaygroundLink" @onclick:stopPropagation="true">Run in playground →</a>
+    </summary>
+    <pre><code>@Code.Trim()</code></pre>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "The code";
+    [Parameter] public bool Open { get; set; }
+
+    private string PlaygroundLink => "code#" + SnippetLink.Encode(Code.Trim());
+}
