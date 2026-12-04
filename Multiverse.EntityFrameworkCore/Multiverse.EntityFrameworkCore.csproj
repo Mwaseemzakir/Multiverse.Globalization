@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Authors>Muhammad Waseem</Authors>
+    <Version>2.1.0</Version>
+    <RepositoryUrl>https://github.com/Mwaseemzakir/Multiverse</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/Mwaseemzakir/Multiverse</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <Copyright>Muhammad Waseem - $([System.DateTime]::Now.Year)</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>logo.jpg</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageId>Multiverse.EntityFrameworkCore</PackageId>
+    <Title>Multiverse.EntityFrameworkCore</Title>
+    <RootNamespace>Multiverse.Globalization.EntityFrameworkCore</RootNamespace>
+    <Description>Entity Framework Core integration for Multiverse: store Country, Currency, Language, Iban and VatNumber properties as compact ISO-code columns with one line of configuration.</Description>
+    <PackageTags>entityframeworkcore;efcore;value-converter;country;currency;iso-3166;iso-4217;iban;multiverse</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\Multiverse\logo.jpg" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Multiverse\Multiverse.Globalization.csproj" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

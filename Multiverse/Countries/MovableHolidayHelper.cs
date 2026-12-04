@@ -3,7 +3,7 @@ namespace Multiverse.Globalization.Countries;
 /// <summary>
 /// Provides movable (date-varies-by-year) holiday data for countries.
 /// </summary>
-public static class MovableHolidayHelper
+public static partial class MovableHolidayHelper
 {
     private static readonly Dictionary<string, List<MovableHoliday>> _data = InitializeData();
 
@@ -40,6 +40,9 @@ public static class MovableHolidayHelper
                 year => MovableHoliday.NthWeekdayOfMonth(year, 11, DayOfWeek.Thursday, 4)),
             new("Easter Sunday", HolidayType.Observance,
                 year => MovableHoliday.ComputeEasterSunday(year)),
+            // Federal holiday since 2021.
+            new("Juneteenth National Independence Day", HolidayType.National,
+                year => year >= 2021 ? new DateTime(year, 6, 19) : null),
         ],
 
             // ---------- Canada ----------
@@ -123,8 +126,11 @@ public static class MovableHolidayHelper
                 year => { var e = MovableHoliday.ComputeEasterSunday(year); return e.AddDays(-1); }),
             new("Easter Monday", HolidayType.National,
                 year => { var e = MovableHoliday.ComputeEasterSunday(year); return e.AddDays(1); }),
+            // Second Monday in June in most states; WA and QLD differ (see RegionalHolidayHelper).
             new("Queen's Birthday", HolidayType.National,
-                year => MovableHoliday.NthWeekdayOfMonth(year, 6, DayOfWeek.Monday, 2)),
+                year => year <= 2022 ? MovableHoliday.NthWeekdayOfMonth(year, 6, DayOfWeek.Monday, 2) : null),
+            new("King's Birthday", HolidayType.National,
+                year => year >= 2023 ? MovableHoliday.NthWeekdayOfMonth(year, 6, DayOfWeek.Monday, 2) : null),
         ],
 
             // ---------- New Zealand ----------
@@ -135,7 +141,9 @@ public static class MovableHolidayHelper
             new("Easter Monday", HolidayType.National,
                 year => { var e = MovableHoliday.ComputeEasterSunday(year); return e.AddDays(1); }),
             new("Queen's Birthday", HolidayType.National,
-                year => MovableHoliday.NthWeekdayOfMonth(year, 6, DayOfWeek.Monday, 1)),
+                year => year <= 2022 ? MovableHoliday.NthWeekdayOfMonth(year, 6, DayOfWeek.Monday, 1) : null),
+            new("King's Birthday", HolidayType.National,
+                year => year >= 2023 ? MovableHoliday.NthWeekdayOfMonth(year, 6, DayOfWeek.Monday, 1) : null),
             new("Labour Day", HolidayType.National,
                 year => MovableHoliday.NthWeekdayOfMonth(year, 10, DayOfWeek.Monday, 4)),
         ],
@@ -172,8 +180,6 @@ public static class MovableHolidayHelper
             // ---------- South Korea ----------
             ["KR"] =
         [
-            new("Buddha's Birthday", HolidayType.National,
-                _ => null), // Requires lunar calendar, date varies
         ],
 
             // ---------- South Africa ----------
@@ -553,6 +559,7 @@ public static class MovableHolidayHelper
         ]
         };
 
+        AddLunarHolidays(d);
         return d;
     }
 }

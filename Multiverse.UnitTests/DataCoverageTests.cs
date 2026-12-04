@@ -6,7 +6,7 @@ public class DataCoverageTests
     public void ExplicitDatasetCoverage_ShouldMatchDocumentedCounts()
     {
         Assert.Equal(213, HolidayHelper.All.Count);
-        Assert.Equal(48, MovableHolidayHelper.All.Count);
+        Assert.Equal(109, MovableHolidayHelper.All.Count);
         Assert.Equal(251, TimeZoneHelper.All.Count);
         Assert.Equal(247, ElectricalSystemHelper.All.Count);
         Assert.Equal(250, EmergencyNumberHelper.All.Count);

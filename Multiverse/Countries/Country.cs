@@ -126,7 +126,8 @@ public sealed partial class Country
 
     /// <summary>
     /// Public holidays observed in this country (fixed-date holidays only).
-    /// Movable holidays (e.g. Easter, Eid, Diwali, Thanksgiving) are not included.
+    /// Movable holidays (e.g. Easter, Eid, Lunar New Year, Thanksgiving) are in
+    /// <see cref="MovableHolidays"/>; use <see cref="GetHolidays(int)"/> for both resolved together.
     /// </summary>
     public IReadOnlyList<Holiday> Holidays
         => field ??= HolidayHelper.GetHolidaysForCountry(Alpha2Code);
@@ -166,7 +167,10 @@ public sealed partial class Country
     // ── Movable Holidays ────────────────────────────────────────────
 
     /// <summary>
-    /// Movable holidays observed in this country (dates vary by year, e.g. Easter, Thanksgiving).
+    /// Movable holidays observed in this country (dates vary by year), including Easter-based
+    /// and nth-weekday rules (Good Friday, Thanksgiving), Islamic holidays computed from the
+    /// Hijri calendar (Eid al-Fitr, Eid al-Adha), and lunisolar holidays (Lunar New Year,
+    /// Chuseok, Mid-Autumn Festival). See <see cref="MovableHoliday.IsEstimated"/>.
     /// </summary>
     public IReadOnlyList<MovableHoliday> MovableHolidays
         => field ??= MovableHolidayHelper.GetMovableHolidaysForCountry(Alpha2Code);
@@ -199,7 +203,7 @@ public sealed partial class Country
             .Select(h => new HolidayOccurrence(h.Name, date.Date, h.Type, false)));
         result.AddRange(MovableHolidays
             .Where(h => h.IsOnDate(date))
-            .Select(h => new HolidayOccurrence(h.Name, date.Date, h.Type, true)));
+            .Select(h => new HolidayOccurrence(h.Name, date.Date, date.Date, h.Type, true, h.IsEstimated)));
         return result.AsReadOnly();
     }
 

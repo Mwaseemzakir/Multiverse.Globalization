@@ -15,6 +15,10 @@ status, and phone numbering rules as reference data rather than real-time author
 | Time-zone identifiers and rules | [IANA Time Zone Database](https://www.iana.org/time-zones) |
 | International calling and numbering information | [ITU-T E.164](https://www.itu.int/rec/T-REC-E.164/) |
 | Locale conventions and translated territory names | [Unicode CLDR](https://cldr.unicode.org/) |
+| IBAN lengths and BBAN structures | [SWIFT IBAN Registry](https://www.swift.com/standards/data-standards/iban-international-bank-account-number) (ISO 13616) |
+| EU VAT-number formats | [European Commission VIES](https://ec.europa.eu/taxation_customs/vies/) |
+| Islamic holiday dates | Umm al-Qura calendar (`System.Globalization.UmAlQuraCalendar`) |
+| Chinese/Korean lunisolar dates | `System.Globalization.ChineseLunisolarCalendar`, `KoreanLunisolarCalendar` |
 
 These links identify the standards used for review; they do not imply endorsement. Source
 licenses and terms must be checked before importing or redistributing source datasets verbatim.
@@ -32,7 +36,12 @@ licenses and terms must be checked before importing or redistributing source dat
 | Dataset | Codes with explicit records |
 |---|---:|
 | Fixed-date holidays | 213 |
-| Movable holidays | 48 |
+| Movable holidays | 109 |
+| Regional (subdivision) holidays | 41 subdivisions (16 DE, 9 CA, 14 US incl. DC, 2 AU) |
+| Regional exclusions of national holidays | 4 subdivisions (AU-WA, AU-QLD, CH-TI, CH-VS) |
+| IBAN formats | 87 prefixes, including `XK` |
+| VAT-number formats | 31 prefixes (EU-27, `XI`, `GB`, `CH`, `NO`) |
+| Address-form rules | 17 explicit; all others derived from locale and subdivision data |
 | Time zones | 251, including supplemental `XK` |
 | Electrical systems | 247 |
 | Emergency numbers | 250 |
@@ -87,6 +96,47 @@ Known limitations:
   and India) are not modelled.
 - `HolidayType.Observance` entries are treated as commemorations rather than days off, so they
   neither shift nor count against working-day arithmetic.
+
+## Islamic and lunisolar holidays
+
+Islamic holidays are computed with the Umm al-Qura calendar for 1901–2076 and the tabular Hijri
+calendar outside that range, and are flagged `IsEstimated`. Umm al-Qura dates match Saudi
+announcements; countries that begin months on a local moon sighting — Pakistan, Bangladesh,
+India, Morocco, Nigeria and others — frequently observe a day later, and the official date is
+confirmed only days ahead. Where the number of Eid days is set by annual decree, only the days
+fixed in law or consistently granted are listed.
+
+East Asian holidays use the Chinese lunisolar calendar (1901–2100), the Korean lunisolar calendar
+for Korea (to 2050, Chinese thereafter), and a solar-term approximation for Qingming (2001–2099).
+Vietnam's calendar is reckoned on UTC+7, so its Tết entries are flagged estimated.
+
+Known limitations:
+
+- Hindu (Diwali, Holi), Thai, Burmese, Mongolian, and Theravada Buddhist (Vesak) calendars are not
+  modelled.
+- China's annually announced make-up working days (调休) are not represented.
+- Hong Kong's rule granting a fourth Lunar New Year day when one of the three falls on a Sunday is
+  not modelled.
+
+## Regional holidays
+
+`Country.GetHolidayCalendar(subdivisionCode)` adds subdivision holidays to the national calendar.
+Coverage is all 16 German states, nine Canadian provinces, well-known US state holidays in 13
+states plus DC, and Australia's state-specific King's Birthday. A subdivision calendar can also
+drop national holidays the subdivision does not observe: Good Friday in Ticino and Valais, Easter
+and Whit Monday in Valais, and the June King's Birthday in Western Australia and Queensland.
+The national calendar lists what most of the country observes.
+
+Western Australia's King's Birthday is proclaimed annually; it is modelled as the last Monday in
+September (with the 2024 exception, 23 September) and flagged `IsEstimated`. US entries are state-government closures, not obligations on private employers.
+Holidays observed only in some municipalities (Assumption Day in Catholic Bavarian communities,
+Corpus Christi in parts of Saxony and Thuringia) are omitted.
+
+## Banking and tax identifiers
+
+IBAN validation checks country, length, BBAN layout, and mod-97 check digits. VAT validation is a
+format check only — neither proves an account or registration exists. Spanish, Irish, and other
+VAT formats with optional letters are matched by pattern, without national checksum algorithms.
 
 ## Holiday name collisions
 

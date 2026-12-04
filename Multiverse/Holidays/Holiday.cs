@@ -4,9 +4,8 @@ namespace Multiverse.Globalization.Holidays;
 /// Represents a fixed-date public holiday within a country.
 /// A holiday has a fixed month/day and a type classification.
 /// <para>
-/// Note: Only fixed-date holidays are supported. Movable holidays
-/// (e.g. Easter, Eid al-Fitr, Diwali, Chinese New Year, Thanksgiving)
-/// whose dates vary by year are not included.
+/// Holidays whose dates vary by year (Easter, Eid al-Fitr, Lunar New Year, Thanksgiving)
+/// are modelled separately as <see cref="MovableHoliday"/>.
 /// </para>
 /// </summary>
 public sealed class Holiday

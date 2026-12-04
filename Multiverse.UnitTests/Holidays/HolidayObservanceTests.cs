@@ -168,4 +168,75 @@ public class HolidayObservanceTests
             }
         }
     }
+
+    // ── Rule table ──────────────────────────────────────────────────
+
+    [Fact]
+    public void Rules_Should_MatchEachCountrysObservanceRule()
+    {
+        Assert.NotEmpty(HolidayObservanceHelper.Rules);
+
+        foreach (var entry in HolidayObservanceHelper.Rules)
+            Assert.Equal(entry.Value, Country.GetCountry(entry.Key).ObservanceRule);
+    }
+
+    [Fact]
+    public void Rules_Should_OnlyListCountriesThatActuallyShiftHolidays()
+    {
+        Assert.All(HolidayObservanceHelper.Rules.Values, rule => Assert.NotEqual(HolidayObservanceRule.None, rule));
+    }
+
+    [Fact]
+    public void Rules_Should_BeCaseInsensitive()
+    {
+        Assert.Equal(HolidayObservanceRule.NearestWorkingDay, HolidayObservanceHelper.Rules["us"]);
+    }
+
+    [Fact]
+    public void ObservanceRule_Should_BeNoneForTheNoneSentinel()
+    {
+        Assert.Equal(HolidayObservanceRule.None, CountryHelper.None.ObservanceRule);
+    }
+
+    // ── Year boundaries ─────────────────────────────────────────────
+
+    [Fact]
+    public void UsNewYearsDayOnASaturday_Should_BeObservedOnTheLastFridayOfThePreviousYear()
+    {
+        var us = Country.GetCountry("US");
+        var newYearsEve = new DateTime(2027, 12, 31);
+
+        // January 1, 2028 is a Saturday, so the US takes the day off on Friday, December 31, 2027.
+        Assert.Equal(DayOfWeek.Saturday, new DateTime(2028, 1, 1).DayOfWeek);
+        Assert.True(us.IsHoliday(newYearsEve));
+        Assert.False(us.IsWorkingDay(newYearsEve));
+        Assert.Contains(us.GetHolidaysOn(newYearsEve), h => h.Date == new DateTime(2028, 1, 1));
+        Assert.Contains(us.GetHolidays(new DateTime(2027, 12, 1), newYearsEve), h => h.Date == new DateTime(2028, 1, 1));
+    }
+
+    [Fact]
+    public void EverySubstituteDay_Should_BeRecognisedByIsHoliday()
+    {
+        // Whichever year a holiday belongs to, the date it is actually taken must read as a
+        // day off, including substitutes pulled back into the previous year (US 2021-12-31).
+        foreach (var country in Country.GetCurrent())
+        {
+            if (country.ObservanceRule == HolidayObservanceRule.None)
+                continue;
+
+            for (var year = 2020; year <= 2035; year++)
+            {
+                foreach (var holiday in country.GetHolidays(year))
+                {
+                    if (holiday.Type == HolidayType.Observance)
+                        continue;
+
+                    Assert.True(
+                        country.IsHoliday(holiday.ObservedDate),
+                        $"{country.Alpha2Code}: {holiday.Name} ({holiday.Date:yyyy-MM-dd}) is observed on " +
+                        $"{holiday.ObservedDate:yyyy-MM-dd} but IsHoliday does not recognise that date.");
+                }
+            }
+        }
+    }
 }

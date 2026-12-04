@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Authors>Muhammad Waseem</Authors>
+    <Version>2.1.0</Version>
+    <RepositoryUrl>https://github.com/Mwaseemzakir/Multiverse</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/Mwaseemzakir/Multiverse</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <Copyright>Muhammad Waseem - $([System.DateTime]::Now.Year)</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>logo.jpg</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageId>Multiverse.FluentValidation</PackageId>
+    <Title>Multiverse.FluentValidation</Title>
+    <RootNamespace>Multiverse.Globalization.FluentValidation</RootNamespace>
+    <Description>FluentValidation rules for Multiverse: validate country, currency and language codes, postal codes and phone numbers against the selected country, IBANs and VAT numbers.</Description>
+    <PackageTags>fluentvalidation;validation;country;currency;iso-3166;postal-code;phone-validation;iban;vat;multiverse</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="11.12.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\Multiverse\logo.jpg" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Multiverse\Multiverse.Globalization.csproj" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

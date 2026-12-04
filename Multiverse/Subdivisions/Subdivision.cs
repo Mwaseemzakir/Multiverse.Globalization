@@ -15,7 +15,7 @@ public sealed class Subdivision
 
         Code = code;
         Name = name;
-        Type = type;
+        Type = type ?? string.Empty;
     }
 
     /// <summary>ISO 3166-2 code, e.g. "US-CA", "PK-PB", "GB-ENG".</summary>

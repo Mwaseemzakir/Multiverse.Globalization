@@ -1,0 +1,132 @@
+namespace Multiverse.Globalization.UnitTests.Holidays;
+
+public class RegionalHolidayTests
+{
+    [Fact]
+    public void EveryRegionalKey_IsAKnownSubdivision()
+    {
+        foreach (var code in RegionalHolidayHelper.All.Keys)
+        {
+            var country = Country.GetCountry(code.Substring(0, 2));
+            Assert.Contains(country.Subdivisions, s => s.Code == code);
+        }
+    }
+
+    [Fact]
+    public void Bavaria_CorpusChristi2025_IsHolidayButNotNationally()
+    {
+        var de = Country.GetCountry("DE");
+        var corpusChristi = new DateTime(2025, 6, 19);
+
+        Assert.True(de.GetHolidayCalendar("DE-BY").IsHoliday(corpusChristi));
+        Assert.False(de.IsHoliday(corpusChristi));
+        Assert.False(de.GetHolidayCalendar("DE-BE").IsHoliday(corpusChristi));
+    }
+
+    [Fact]
+    public void GetHolidayCalendar_AcceptsCodeWithoutCountryPrefix()
+    {
+        var de = Country.GetCountry("DE");
+
+        Assert.Same(de.GetHolidayCalendar("DE-BY"), de.GetHolidayCalendar("by"));
+    }
+
+    [Fact]
+    public void GetHolidayCalendar_UnknownCode_Throws()
+    {
+        var de = Country.GetCountry("DE");
+
+        Assert.Throws<ArgumentException>(() => de.GetHolidayCalendar("XX"));
+        Assert.Throws<ArgumentException>(() => de.GetHolidayCalendar("US-CA"));
+        Assert.Throws<ArgumentNullException>(() => de.GetHolidayCalendar(" "));
+    }
+
+    [Fact]
+    public void RegionalCalendar_IncludesNationalHolidays()
+    {
+        var bavaria = Country.GetCountry("DE").GetHolidayCalendar("DE-BY");
+
+        Assert.True(bavaria.IsHoliday(new DateTime(2025, 10, 3)));   // German Unity Day
+        Assert.True(bavaria.IsHoliday(new DateTime(2025, 1, 6)));    // Epiphany (regional)
+    }
+
+    [Fact]
+    public void RegionalOccurrences_CarryTheirSubdivisionCode()
+    {
+        var holidays = Country.GetCountry("DE").GetHolidayCalendar("DE-BY").GetHolidays(2025);
+
+        Assert.Equal("DE-BY", holidays.Single(h => h.Name == "Corpus Christi").SubdivisionCode);
+        Assert.True(holidays.Single(h => h.Name == "Corpus Christi").IsRegional);
+        Assert.False(holidays.Single(h => h.Name == "German Unity Day").IsRegional);
+    }
+
+    [Theory]
+    [InlineData(2024, 11, 20)]
+    [InlineData(2025, 11, 19)]
+    [InlineData(2026, 11, 18)]
+    public void Saxony_DayOfRepentanceAndPrayer_IsWednesdayBeforeNovember23(int year, int month, int day)
+    {
+        var saxony = Country.GetCountry("DE").GetHolidayCalendar("DE-SN");
+
+        Assert.Contains(saxony.GetHolidays(year), h => h.Name == "Day of Repentance and Prayer" && h.Date == new DateTime(year, month, day));
+    }
+
+    [Fact]
+    public void Hamburg_ReformationDay_OnlyFrom2018()
+    {
+        var hamburg = Country.GetCountry("DE").GetHolidayCalendar("DE-HH");
+
+        Assert.DoesNotContain(hamburg.GetHolidays(2016), h => h.Name == "Reformation Day");
+        Assert.True(hamburg.IsHoliday(new DateTime(2018, 10, 31)));
+    }
+
+    [Fact]
+    public void Ontario_FamilyDay2025()
+    {
+        var ontario = Country.GetCountry("CA").GetHolidayCalendar("ON");
+
+        Assert.True(ontario.IsHoliday(new DateTime(2025, 2, 17)));
+        Assert.False(Country.GetCountry("CA").GetHolidayCalendar("QC").IsHoliday(new DateTime(2025, 2, 17)));
+    }
+
+    [Fact]
+    public void Quebec_SaintJeanBaptiste()
+    {
+        Assert.True(Country.GetCountry("CA").GetHolidayCalendar("QC").IsHoliday(new DateTime(2025, 6, 24)));
+    }
+
+    [Fact]
+    public void Massachusetts_PatriotsDay2025()
+    {
+        Assert.True(Country.GetCountry("US").GetHolidayCalendar("MA").IsHoliday(new DateTime(2025, 4, 21)));
+    }
+
+    [Fact]
+    public void Texas_IndependenceDayOnSunday_UsesUsObservanceRule()
+    {
+        // March 2, 2025 was a Sunday; the US rule moves it to Monday.
+        var texas = Country.GetCountry("US").GetHolidayCalendar("TX");
+
+        Assert.True(texas.IsHoliday(new DateTime(2025, 3, 3)));
+    }
+
+    [Fact]
+    public void RegionalBusinessDays_SkipRegionalHoliday()
+    {
+        var de = Country.GetCountry("DE");
+
+        // Wednesday 2025-06-18 + 1 working day: Thursday is Corpus Christi in Bavaria only.
+        Assert.Equal(new DateTime(2025, 6, 19), de.AddBusinessDays(new DateTime(2025, 6, 18), 1));
+        Assert.Equal(new DateTime(2025, 6, 20), de.GetHolidayCalendar("BY").AddBusinessDays(new DateTime(2025, 6, 18), 1));
+    }
+
+    [Fact]
+    public void NationalCalendar_HasNoRegionalHolidays()
+    {
+        var calendar = Country.GetCountry("DE").HolidayCalendar;
+
+        Assert.Null(calendar.Subdivision);
+        Assert.Empty(calendar.RegionalHolidays);
+        Assert.DoesNotContain(calendar.GetHolidays(2025), h => h.IsRegional);
+    }
+}
