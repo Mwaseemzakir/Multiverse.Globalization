@@ -46,7 +46,7 @@ public static class HolidayObservanceHelper
             ["MY"] = HolidayObservanceRule.NextWorkingDay,
             ["NG"] = HolidayObservanceRule.NextWorkingDay,
             ["NZ"] = HolidayObservanceRule.NextWorkingDay,
-            ["SG"] = HolidayObservanceRule.NextWorkingDay,
+            ["SG"] = HolidayObservanceRule.NextWorkingDayIfSunday,
             ["ZA"] = HolidayObservanceRule.NextWorkingDay,
         };
     }

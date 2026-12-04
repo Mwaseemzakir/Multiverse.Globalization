@@ -36,6 +36,9 @@ public sealed class HolidayCalendar
         ExcludedNationalHolidays = subdivision is null
             ? []
             : RegionalHolidayHelper.GetExclusionsForSubdivision(subdivision.Code);
+        ObservanceRule = subdivision is null
+            ? country.ObservanceRule
+            : RegionalHolidayHelper.GetObservanceRuleOverride(subdivision.Code) ?? country.ObservanceRule;
     }
 
     /// <summary>The country whose national holidays and weekend this calendar applies.</summary>
@@ -59,8 +62,11 @@ public sealed class HolidayCalendar
     /// <summary>Days of the week that form the weekend — the country's own weekend.</summary>
     public IReadOnlyList<DayOfWeek> WeekendDays => Country.WeekendDays;
 
-    /// <summary>The rule applied when a holiday lands on a weekend — the country's own rule.</summary>
-    public HolidayObservanceRule ObservanceRule => Country.ObservanceRule;
+    /// <summary>
+    /// The rule applied when a holiday lands on a weekend — the country's own rule, unless the
+    /// subdivision's government follows another (Texas does not move weekend holidays).
+    /// </summary>
+    public HolidayObservanceRule ObservanceRule { get; }
 
     // ── Holidays ────────────────────────────────────────────────────
 
@@ -275,7 +281,13 @@ public sealed class HolidayCalendar
                 dated.Add(new Entry(regional.Name, date.Date, regional.Type, true, regional.IsEstimated, Subdivision!.Code));
 
         var rule = ObservanceRule;
-        var taken = new HashSet<DateTime>();
+
+        // Days already off on their own date are reserved up front. Otherwise a Sunday holiday
+        // processed first would claim Monday, and the Monday holiday processed next would then
+        // share it — leaving the working day after both wrongly open.
+        var taken = new HashSet<DateTime>(dated
+            .Where(e => IsDayOff(e.Type) && !IsWeekend(e.Date))
+            .Select(e => e.Date));
         var occurrences = new List<HolidayOccurrence>(dated.Count);
 
         foreach (var entry in dated.OrderBy(d => d.Date).ThenBy(d => d.Name, StringComparer.Ordinal))
@@ -316,6 +328,9 @@ public sealed class HolidayCalendar
         // Only a weekend triggers a substitute day. Two holidays genuinely sharing a weekday
         // are left where they are — that is a real calendar, not a collision to resolve.
         if (rule == HolidayObservanceRule.None || !IsWeekend(date))
+            return date;
+
+        if (rule == HolidayObservanceRule.NextWorkingDayIfSunday && date.DayOfWeek != DayOfWeek.Sunday)
             return date;
 
         // The US rule pulls a Saturday holiday back to the Friday before it.

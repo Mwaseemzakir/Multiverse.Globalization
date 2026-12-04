@@ -226,9 +226,10 @@ public class LunarHolidayTests
     {
         var sg = Country.GetCountry("SG");
 
-        // Chinese New Year 2024 fell on Saturday and Sunday; Singapore took Monday and Tuesday off.
+        // Chinese New Year 2024 fell on Saturday and Sunday. Only the Sunday has a substitute,
+        // so Monday 12 February was the one extra day off and Tuesday was a working day.
         Assert.True(sg.IsHoliday(new DateTime(2024, 2, 12)));
-        Assert.True(sg.IsHoliday(new DateTime(2024, 2, 13)));
+        Assert.False(sg.IsHoliday(new DateTime(2024, 2, 13)));
         Assert.True(sg.IsHoliday(new DateTime(2024, 4, 10)));
     }
 
@@ -261,9 +262,48 @@ public class LunarHolidayTests
     {
         var ae = Country.GetCountry("AE");
 
-        // Thursday 2024-04-04 + 3 working days: Fri Apr 5 is a working day in the UAE,
-        // Sat/Sun weekend, and Eid al-Fitr 1–3 falls Wed Apr 10 – Fri Apr 12.
-        Assert.Equal(new DateTime(2024, 4, 9), ae.AddBusinessDays(new DateTime(2024, 4, 4), 3));
-        Assert.Equal(new DateTime(2024, 4, 15), ae.AddBusinessDays(new DateTime(2024, 4, 9), 1));
+        // Thursday 2024-04-04 + 3 working days: Fri Apr 5 is a working day in the UAE, then
+        // the holiday runs Ramadan 29 – Shawwal 3 (Mon Apr 8 – Fri Apr 12) and Sat/Sun is the weekend.
+        Assert.Equal(new DateTime(2024, 4, 16), ae.AddBusinessDays(new DateTime(2024, 4, 4), 3));
+        Assert.Equal(new DateTime(2024, 4, 15), ae.AddBusinessDays(new DateTime(2024, 4, 5), 1));
+    }
+
+    [Fact]
+    public void Singapore_SundayHolidayWithMondayHoliday_ShiftsToTuesday()
+    {
+        var sg = Country.GetCountry("SG");
+
+        // Chinese New Year 2023 fell on Sunday 22 and Monday 23 January; the Sunday's substitute
+        // is Tuesday 24 January, so the day after both is the first working day.
+        Assert.True(sg.IsHoliday(new DateTime(2023, 1, 23)));
+        Assert.True(sg.IsHoliday(new DateTime(2023, 1, 24)));
+        Assert.False(sg.IsWorkingDay(new DateTime(2023, 1, 24)));
+        Assert.True(sg.IsWorkingDay(new DateTime(2023, 1, 25)));
+    }
+
+    [Fact]
+    public void Uae_Eid2024_IncludesRamadan29And30()
+    {
+        var ae = Country.GetCountry("AE");
+
+        Assert.True(ae.IsHoliday(new DateTime(2024, 4, 8)));
+        Assert.True(ae.IsHoliday(new DateTime(2024, 4, 9)));
+        Assert.True(ae.IsHoliday(new DateTime(2024, 4, 12)));
+        Assert.False(ae.IsHoliday(new DateTime(2024, 4, 7)));
+    }
+
+    [Fact]
+    public void SaudiArabia_EidAlFitr_IsFourDaysFromTheDayAfterRamadan29()
+    {
+        var sa = Country.GetCountry("SA");
+
+        // 2025: Ramadan has 29 days, so the four days are Shawwal 1–4 (30 March – 2 April).
+        Assert.True(sa.IsHoliday(new DateTime(2025, 4, 2)));
+        Assert.False(sa.IsHoliday(new DateTime(2025, 4, 3)));
+
+        // 2024: Ramadan has 30 days, so the four days are Ramadan 30 – Shawwal 3 (9 – 12 April).
+        Assert.True(sa.IsHoliday(new DateTime(2024, 4, 9)));
+        Assert.True(sa.IsHoliday(new DateTime(2024, 4, 12)));
+        Assert.False(sa.IsHoliday(new DateTime(2024, 4, 8)));
     }
 }

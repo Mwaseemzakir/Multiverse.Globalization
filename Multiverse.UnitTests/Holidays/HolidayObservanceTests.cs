@@ -14,10 +14,15 @@ public class HolidayObservanceTests
     [InlineData("GB")]
     [InlineData("AU")]
     [InlineData("NZ")]
-    [InlineData("SG")]
     public void ObservanceRule_Should_BeNextWorkingDayInCommonLawCountries(string alpha2)
     {
         Assert.Equal(HolidayObservanceRule.NextWorkingDay, Country.GetCountry(alpha2).ObservanceRule);
+    }
+
+    [Fact]
+    public void ObservanceRule_Singapore_MovesOnlySundays()
+    {
+        Assert.Equal(HolidayObservanceRule.NextWorkingDayIfSunday, Country.GetCountry("SG").ObservanceRule);
     }
 
     [Theory]

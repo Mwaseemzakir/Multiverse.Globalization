@@ -102,12 +102,39 @@ public class RegionalHolidayTests
     }
 
     [Fact]
-    public void Texas_IndependenceDayOnSunday_UsesUsObservanceRule()
+    public void Texas_IndependenceDayOnSunday_IsNotMovedToAnotherDay()
     {
-        // March 2, 2025 was a Sunday; the US rule moves it to Monday.
+        // March 2, 2025 was a Sunday; Texas does not move a weekend state holiday.
         var texas = Country.GetCountry("US").GetHolidayCalendar("TX");
 
-        Assert.True(texas.IsHoliday(new DateTime(2025, 3, 3)));
+        Assert.False(texas.IsHoliday(new DateTime(2025, 3, 3)));
+        Assert.True(texas.IsWorkingDay(new DateTime(2025, 3, 3)));
+    }
+
+    [Fact]
+    public void Texas_ObservanceRule_DoesNotAffectTheNationalCalendar()
+    {
+        var us = Country.GetCountry("US");
+
+        // Independence Day 2026 is a Saturday: the national rule observes it on Friday 3 July.
+        Assert.Equal(HolidayObservanceRule.NearestWorkingDay, us.HolidayCalendar.ObservanceRule);
+        Assert.True(us.HolidayCalendar.IsHoliday(new DateTime(2026, 7, 3)));
+        Assert.Equal(HolidayObservanceRule.None, us.GetHolidayCalendar("TX").ObservanceRule);
+        Assert.False(us.GetHolidayCalendar("TX").IsHoliday(new DateTime(2026, 7, 3)));
+    }
+
+    [Theory]
+    [InlineData(2012, 2, 20, false)]
+    [InlineData(2013, 2, 11, true)]
+    [InlineData(2018, 2, 12, true)]
+    [InlineData(2018, 2, 19, false)]
+    [InlineData(2019, 2, 18, true)]
+    [InlineData(2019, 2, 11, false)]
+    public void BritishColumbia_FamilyDay_FollowsItsYearlyRule(int year, int month, int day, bool expected)
+    {
+        var bc = Country.GetCountry("CA").GetHolidayCalendar("BC");
+
+        Assert.Equal(expected, bc.IsHoliday(new DateTime(year, month, day)));
     }
 
     [Fact]

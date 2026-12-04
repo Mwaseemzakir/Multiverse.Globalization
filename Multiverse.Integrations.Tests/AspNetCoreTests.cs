@@ -157,4 +157,13 @@ public class AspNetCoreTests
         Assert.Equal("\"PK\"", JsonSerializer.Serialize(Country.GetCountry("PK"), minimal));
         Assert.Equal("\"PK\"", JsonSerializer.Serialize(Country.GetCountry("PK"), mvc));
     }
+
+    [Fact]
+    public void StandaloneValidation_WithoutAContext_ReturnsFalseInsteadOfThrowing()
+    {
+        Assert.False(new ValidIbanAttribute().IsValid(42));
+        Assert.False(new ValidIbanAttribute().IsValid("not an iban"));
+        Assert.False(new ValidVatNumberAttribute().IsValid("DE1"));
+        Assert.True(new ValidVatNumberAttribute().IsValid("DE123456789"));
+    }
 }

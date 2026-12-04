@@ -131,4 +131,21 @@ public class SerializationTests
 
         Assert.Equal(5, options.Converters.Count);
     }
+
+    [Theory]
+    [InlineData("840", "USD")]
+    [InlineData("008", "ALL")]
+    [InlineData(" 978 ", "EUR")]
+    [InlineData("eur", "EUR")]
+    public void Currency_TryParse_ResolvesNumericCodes(string input, string code)
+    {
+        Assert.True(Currency.TryParse(input, out var currency));
+        Assert.Equal(code, currency!.Code);
+    }
+
+    [Fact]
+    public void Currency_TryParse_RejectsUnknownNumericCode()
+    {
+        Assert.False(Currency.TryParse("999999", out _));
+    }
 }

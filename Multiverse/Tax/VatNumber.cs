@@ -117,15 +117,25 @@ public sealed class VatNumber : IEquatable<VatNumber>
         if (normalized is null || normalized.Length == 0)
             return false;
 
-        foreach (var format in VatNumberHelper.GetFormatsForCountry(countryCode))
-        {
+        var formats = VatNumberHelper.GetFormatsForCountry(countryCode).ToList();
+
+        // The country's own prefix wins: "FR12345678901" is a prefixed French number.
+        foreach (var format in formats)
             if (normalized.StartsWith(format.Prefix, StringComparison.Ordinal) &&
                 TryMatch(format, normalized.Substring(format.Prefix.Length), out vatNumber))
                 return true;
 
+        // Another country's recognised prefix is rejected rather than read as part of a bare
+        // body: "DE123456789" is a German number, not a French one with an unusual key. A bare
+        // body that genuinely starts with such letters must be written with its own prefix.
+        if (normalized.Length >= 2 &&
+            VatNumberHelper.GetFormatForPrefix(normalized.Substring(0, 2)) is not null &&
+            !formats.Any(f => normalized.StartsWith(f.Prefix, StringComparison.Ordinal)))
+            return false;
+
+        foreach (var format in formats)
             if (TryMatch(format, normalized, out vatNumber))
                 return true;
-        }
 
         return false;
     }
@@ -147,7 +157,14 @@ public sealed class VatNumber : IEquatable<VatNumber>
     {
         vatNumber = null;
 
-        if (number.Length == 0 || !format.Regex.IsMatch(number))
+        if (number.Length == 0)
+            return false;
+
+        // The patterns end in "$", which also matches before a trailing newline; requiring the
+        // match to span the whole body keeps that newline out of the stored number.
+        var match = format.Regex.Match(number);
+
+        if (!match.Success || match.Length != number.Length)
             return false;
 
         vatNumber = new VatNumber(format, number);

@@ -47,7 +47,18 @@ namespace Multiverse.Globalization.Currencies
         /// <summary>Attempts to find a currency by ISO 4217 code, numeric code, or name.</summary>
         public static bool TryParse([NotNullWhen(true)] string? s, [NotNullWhen(true)] out Currency? result)
         {
-            result = s is null ? null : GetCurrencyOrDefault(s);
+            result = null;
+
+            if (s is null)
+                return false;
+
+            var trimmed = s.Trim();
+
+            // ISO 4217 numeric codes ("840", "008") go through the numeric lookup.
+            result = trimmed.Length > 0 && trimmed.All(c => c is >= '0' and <= '9') && int.TryParse(trimmed, out var number)
+                ? GetCurrencyOrDefault(number)
+                : GetCurrencyOrDefault(s);
+
             return result is not null;
         }
 

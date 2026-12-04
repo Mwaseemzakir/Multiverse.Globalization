@@ -157,9 +157,14 @@ public abstract class CountryDependentValidationAttribute : ValidationAttribute
 
         Country? country = null;
 
+        // The inherited IsValid(object) overload passes a null context on some runtimes, so
+        // there is no object to read the country from; the country check is skipped.
+        if (CountryProperty is not null && validationContext is null)
+            return ValidationResult.Success;
+
         if (CountryProperty is not null)
         {
-            var property = validationContext.ObjectType.GetProperty(CountryProperty)
+            var property = validationContext!.ObjectType.GetProperty(CountryProperty)
                 ?? throw new InvalidOperationException(
                     $"{GetType().Name} on '{validationContext.MemberName}' refers to unknown property '{CountryProperty}' on {validationContext.ObjectType.Name}.");
 
@@ -180,9 +185,11 @@ public abstract class CountryDependentValidationAttribute : ValidationAttribute
     /// <summary>Validates <paramref name="value"/>; <paramref name="country"/> is null when no country property is set.</summary>
     private protected abstract bool IsValidFor(string value, Country? country);
 
-    private ValidationResult Fail(ValidationContext context)
-        => new(FormatErrorMessage(context.DisplayName),
-            context.MemberName is null ? null : [context.MemberName]);
+    private ValidationResult Fail(ValidationContext? context)
+        => context is null
+            ? new(FormatErrorMessage(string.Empty))
+            : new(FormatErrorMessage(context.DisplayName),
+                context.MemberName is null ? null : [context.MemberName]);
 }
 
 /// <summary>

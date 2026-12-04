@@ -17,6 +17,15 @@ public static class RegionalHolidayHelper
     private static readonly Dictionary<string, HashSet<string>> _exclusions = InitializeExclusions();
     private static readonly Dictionary<string, List<MovableHoliday>> _data = InitializeData();
 
+    // Subdivisions whose government observes weekend holidays differently from the country as
+    // a whole. Texas does not move a state holiday that falls on a weekend to another day, so
+    // its calendar uses no substitute days even though the federal (national) US rule does.
+    private static readonly Dictionary<string, HolidayObservanceRule> _observanceRules =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["US-TX"] = HolidayObservanceRule.None,
+        };
+
     /// <summary>All regional holiday rules keyed by ISO 3166-2 subdivision code.</summary>
     public static IReadOnlyDictionary<string, List<MovableHoliday>> All => _data;
 
@@ -34,6 +43,18 @@ public static class RegionalHolidayHelper
         return _exclusions.TryGetValue(subdivisionCode.ToUpperInvariant(), out var set)
             ? set
             : new HashSet<string>();
+    }
+
+    /// <summary>
+    /// The weekend-substitution rule a subdivision applies in place of its country's, or null
+    /// when it follows the country.
+    /// </summary>
+    internal static HolidayObservanceRule? GetObservanceRuleOverride(string subdivisionCode)
+    {
+        if (string.IsNullOrWhiteSpace(subdivisionCode))
+            return null;
+
+        return _observanceRules.TryGetValue(subdivisionCode.ToUpperInvariant(), out var rule) ? rule : null;
     }
 
     internal static IReadOnlyList<MovableHoliday> GetHolidaysForSubdivision(string subdivisionCode)
@@ -73,7 +94,14 @@ public static class RegionalHolidayHelper
         // ══════════════════════════════════════════════════════════════
 
         Add(d, ["CA-AB", "CA-NB", "CA-ON", "CA-SK"], ThirdMondayOfFebruary("Family Day"));
-        Add(d, ["CA-BC"], ThirdMondayOfFebruary("Family Day", fromYear: 2019));
+        // British Columbia introduced Family Day in 2013 on the second Monday and moved it to
+        // the third Monday in 2019.
+        Add(d, ["CA-BC"], new MovableHoliday("Family Day", HolidayType.Public, year => year switch
+        {
+            < 2013 => null,
+            < 2019 => MovableHoliday.NthWeekdayOfMonth(year, 2, DayOfWeek.Monday, 2),
+            _ => MovableHoliday.NthWeekdayOfMonth(year, 2, DayOfWeek.Monday, 3)
+        }));
         Add(d, ["CA-MB"], ThirdMondayOfFebruary("Louis Riel Day"));
         Add(d, ["CA-PE"], ThirdMondayOfFebruary("Islander Day"));
         Add(d, ["CA-NS"], ThirdMondayOfFebruary("Heritage Day"));

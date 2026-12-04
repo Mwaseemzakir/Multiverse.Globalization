@@ -43,14 +43,24 @@ public sealed class AddressValidationError
 /// </summary>
 public sealed class AddressForm
 {
-    private static readonly HashSet<string> UsExtraStateCodes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        // Territories and military "states" that appear in US addresses.
-        "AS", "GU", "MP", "PR", "UM", "VI", "AA", "AE", "AP"
-    };
+    // Territories and military "states" that appear in US addresses but are not among the
+    // 50 states and DC of the country's subdivision list.
+    private static readonly Subdivisions.Subdivision[] UsExtraStates =
+    [
+        new("US-AS", "American Samoa", "Territory"),
+        new("US-GU", "Guam", "Territory"),
+        new("US-MP", "Northern Mariana Islands", "Territory"),
+        new("US-PR", "Puerto Rico", "Territory"),
+        new("US-UM", "United States Minor Outlying Islands", "Territory"),
+        new("US-VI", "U.S. Virgin Islands", "Territory"),
+        new("US-AA", "Armed Forces Americas", "Military"),
+        new("US-AE", "Armed Forces Europe", "Military"),
+        new("US-AP", "Armed Forces Pacific", "Military"),
+    ];
 
     private readonly Country _country;
     private readonly bool _validatesStateAgainstSubdivisions;
+    private IReadOnlyList<Subdivisions.Subdivision>? _stateOptions;
 
     internal AddressForm(
         Country country,
@@ -91,10 +101,16 @@ public sealed class AddressForm
     /// <summary>
     /// The values offered for the state field, where they are the complete list of what an
     /// address may contain (the US, Canada, and Australia). Empty elsewhere — show a free-text
-    /// field instead.
+    /// field instead. For the US this includes the territories and the military address states
+    /// (AA, AE, AP) that <see cref="Validate"/> accepts, so a dropdown built from it can submit
+    /// every valid address.
     /// </summary>
     public IReadOnlyList<Subdivisions.Subdivision> StateOptions
-        => _validatesStateAgainstSubdivisions ? _country.Subdivisions : [];
+        => _stateOptions ??= !_validatesStateAgainstSubdivisions
+            ? []
+            : _country.Alpha2Code == "US"
+                ? _country.Subdivisions.Concat(UsExtraStates).ToList()
+                : _country.Subdivisions;
 
     /// <summary>
     /// Checks an address against this form: required fields present, postal code in the
@@ -151,10 +167,7 @@ public sealed class AddressForm
         var value = state.Trim();
         var prefix = _country.Alpha2Code + "-";
 
-        if (_country.Alpha2Code == "US" && UsExtraStateCodes.Contains(value))
-            return true;
-
-        foreach (var subdivision in _country.Subdivisions)
+        foreach (var subdivision in StateOptions)
         {
             var shortCode = subdivision.Code.StartsWith(prefix, StringComparison.Ordinal)
                 ? subdivision.Code.Substring(prefix.Length)

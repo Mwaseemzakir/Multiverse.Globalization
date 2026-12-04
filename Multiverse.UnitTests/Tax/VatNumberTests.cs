@@ -100,4 +100,27 @@ public class VatNumberTests
         Assert.Null(Country.GetCountry("US").VatNumberFormat);
         Assert.False(Country.GetCountry("US").IsValidVatNumber("123456789"));
     }
+
+    [Fact]
+    public void TryParse_ForCountry_RejectsAForeignPrefix()
+    {
+        Assert.False(VatNumber.TryParse("DE123456789", "FR", out _));
+        Assert.True(VatNumber.TryParse("FR12345678901", "FR", out var prefixed));
+        Assert.Equal("FR12345678901", prefixed!.ToString());
+        Assert.True(VatNumber.TryParse("12345678901", "FR", out var bare));
+        Assert.Equal("FR12345678901", bare!.ToString());
+    }
+
+    [Fact]
+    public void Parse_RejectsATrailingNewline()
+    {
+        Assert.False(VatNumber.IsValid("DE123456789\n"));
+        Assert.True(VatNumber.IsValid("DE123456789"));
+    }
+
+    [Fact]
+    public void Parse_RejectsNonAsciiDigits()
+    {
+        Assert.False(VatNumber.IsValid("DE\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669"));
+    }
 }

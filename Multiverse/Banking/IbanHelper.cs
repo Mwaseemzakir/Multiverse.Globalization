@@ -61,6 +61,7 @@ public static class IbanHelper
             ("GL", 18, "4!n9!n1!n"),
             ("GR", 27, "3!n4!n16!c"),
             ("GT", 28, "4!c20!c"),
+            ("HN", 28, "4!a20!n"),
             ("HR", 21, "7!n10!n"),
             ("HU", 28, "3!n4!n1!n15!n1!n"),
             ("IE", 22, "4!a6!n8!n"),
@@ -115,6 +116,7 @@ public static class IbanHelper
             ("VA", 22, "3!n15!n"),
             ("VG", 24, "4!a16!n"),
             ("XK", 20, "4!n10!n2!n"),
+            ("YE", 30, "4!a4!n18!c"),
         };
 
         var formats = new Dictionary<string, IbanFormat>(StringComparer.OrdinalIgnoreCase);

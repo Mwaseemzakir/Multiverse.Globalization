@@ -40,6 +40,7 @@ public class IbanTests
         "GL8964710001000206",
         "GR1601101250000000012300695",
         "GT82TRAJ01020000001210029690",
+        "HN88CABF00000000000250005469",
         "HR1210010051863000160",
         "HU42117730161111101800000000",
         "IE29AIBK93115212345678",
@@ -94,6 +95,7 @@ public class IbanTests
         "VA59001123000012345678",
         "VG96VPVG0000012345678901",
         "XK051212012345678906",
+        "YE15CBYE0001018861234567891234",
     ];
 
     public static IEnumerable<object[]> Examples => RegistryExamples.Select(e => new object[] { e });

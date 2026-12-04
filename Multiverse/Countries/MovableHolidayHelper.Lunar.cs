@@ -29,8 +29,14 @@ public static partial class MovableHolidayHelper
         // ══════════════════════════════════════════════════════════════
 
         // ── Middle East & North Africa ──
-        Add(d, "SA", [.. EidAlFitr(3), DayOfArafah(), .. EidAlAdha(3)]);
-        Add(d, "AE", [.. EidAlFitr(3), DayOfArafah(), .. EidAlAdha(3), IslamicNewYear(), Mawlid()]);
+        // Saudi labour law grants four days from the day after Ramadan 29: Ramadan 30 plus
+        // Shawwal 1–3 in a 30-day Ramadan, Shawwal 1–4 in a 29-day one.
+        Add(d, "SA", [.. EidAlFitr(3), .. SaudiEidAlFitrExtraDays(), DayOfArafah(), .. EidAlAdha(3)]);
+
+        // The UAE private-sector holiday has run from Ramadan 29 through Shawwal 3 since 2024
+        // (Ramadan 30 as well when the month has 30 days). Earlier years were set by yearly decree.
+        Add(d, "AE", [.. EidAlFitr(3), .. PreEidAlFitrDays(fromYear: 2024), DayOfArafah(), .. EidAlAdha(3),
+            IslamicNewYear(), Mawlid()]);
         Add(d, "QA", [.. EidAlFitr(3), .. EidAlAdha(3)]);
         Add(d, "KW", [.. EidAlFitr(3), DayOfArafah(), .. EidAlAdha(3), IslamicNewYear(), IsraMiraj(), Mawlid()]);
         Add(d, "BH", [.. EidAlFitr(3), DayOfArafah(), .. EidAlAdha(3), IslamicNewYear(), .. Ashura(2), Mawlid()]);
@@ -181,6 +187,42 @@ public static partial class MovableHolidayHelper
     }
 
     private static IEnumerable<MovableHoliday> EidAlFitr(int days) => Days("Eid al-Fitr", Shawwal, 1, days);
+
+    /// <summary>Ramadan 29 and 30 as days off, from <paramref name="fromYear"/>; Ramadan 30 exists only in a 30-day month.</summary>
+    private static IEnumerable<MovableHoliday> PreEidAlFitrDays(int fromYear)
+    {
+        foreach (var day in new[] { 29, 30 })
+            yield return new MovableHoliday($"Eid al-Fitr Holiday (Ramadan {day})", HolidayType.Religious,
+                year => year >= fromYear ? MovableHoliday.FromHijri(year, Ramadan, day) : [],
+                isEstimated: true);
+    }
+
+    /// <summary>
+    /// The days of Saudi Arabia's four-day Eid al-Fitr leave not already covered by Shawwal 1–3:
+    /// Ramadan 30 when the month has 30 days, otherwise Shawwal 4.
+    /// </summary>
+    private static IEnumerable<MovableHoliday> SaudiEidAlFitrExtraDays()
+    {
+        yield return new MovableHoliday("Eid al-Fitr Holiday (Ramadan 30)", HolidayType.Religious,
+            year => MovableHoliday.FromHijri(year, Ramadan, 30), isEstimated: true);
+
+        yield return new MovableHoliday("Eid al-Fitr (Day 4)", HolidayType.Religious, year =>
+        {
+            var dates = new List<DateTime>(1);
+
+            foreach (var fourthDay in MovableHoliday.FromHijri(year, Shawwal, 4))
+            {
+                // Shawwal 4 is leave only when it is the fourth day counted from Ramadan 29,
+                // that is, when the day before Shawwal 1 is Ramadan 29 rather than Ramadan 30.
+                var lastDayOfRamadan = fourthDay.AddDays(-4);
+
+                if (!MovableHoliday.FromHijri(lastDayOfRamadan.Year, Ramadan, 30).Contains(lastDayOfRamadan))
+                    dates.Add(fourthDay);
+            }
+
+            return dates;
+        }, isEstimated: true);
+    }
 
     private static IEnumerable<MovableHoliday> EidAlAdha(int days) => Days("Eid al-Adha", DhuAlHijjah, 10, days);
 

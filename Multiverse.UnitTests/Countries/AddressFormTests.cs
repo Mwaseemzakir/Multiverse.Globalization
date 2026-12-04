@@ -124,4 +124,20 @@ public class AddressFormTests
             Assert.False(string.IsNullOrWhiteSpace(c.AddressForm.PostalCodeLabel));
         });
     }
+
+    [Fact]
+    public void UsStateOptions_IncludeEveryAcceptedTerritoryAndMilitaryState()
+    {
+        var form = Country.GetCountry("US").AddressForm;
+        var codes = form.StateOptions.Select(s => s.Code).ToList();
+
+        Assert.Contains("US-CA", codes);
+        Assert.Contains("US-PR", codes);
+        Assert.Contains("US-AE", codes);
+
+        foreach (var option in form.StateOptions)
+            Assert.DoesNotContain(form.Validate("1 Main St", "City", option.Code, "12345"), e => e.Field == AddressField.State);
+
+        Assert.DoesNotContain(form.Validate("1 Main St", "San Juan", "PR", "00901"), e => e.Field == AddressField.State);
+    }
 }
