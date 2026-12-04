@@ -1,0 +1,72 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "..",
+          "files": [
+            "Multiverse/Multiverse.Globalization.csproj",
+            "Multiverse.AspNetCore/Multiverse.AspNetCore.csproj",
+            "Multiverse.FluentValidation/Multiverse.FluentValidation.csproj",
+            "Multiverse.EntityFrameworkCore/Multiverse.EntityFrameworkCore.csproj"
+          ]
+        }
+      ],
+      "dest": "api",
+      "properties": {
+        "TargetFramework": "net8.0"
+      },
+      "namespaceLayout": "nested",
+      "memberLayout": "separatePages",
+      "enumSortOrder": "declaringOrder"
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [ "**/*.{md,yml}" ],
+        "exclude": [ "_site/**", "obj/**" ]
+      },
+      {
+        "src": "..",
+        "dest": "guide",
+        "files": [
+          "README.md",
+          "DATA_SOURCES.md",
+          "RELEASE_NOTES.md",
+          "Multiverse.AspNetCore/README.md",
+          "Multiverse.FluentValidation/README.md",
+          "Multiverse.EntityFrameworkCore/README.md"
+        ]
+      }
+    ],
+    "resource": [
+      {
+        "src": "..",
+        "dest": "guide",
+        "files": [ "LICENSE" ]
+      },
+      {
+        "src": "../Multiverse",
+        "files": [ "logo.jpg" ]
+      }
+    ],
+    "output": "_site",
+    "template": [ "default", "modern", "template" ],
+    "globalMetadata": {
+      "_appName": "Multiverse",
+      "_appTitle": "Multiverse",
+      "_appLogoPath": "logo.jpg",
+      "_appFaviconPath": "logo.jpg",
+      "_appFooter": "Multiverse is MIT licensed. Built with <a href=\"https://dotnet.github.io/docfx/\">DocFX</a>.",
+      "_enableSearch": true,
+      "_disableContribution": true,
+      "pdf": false
+    },
+    "sitemap": {
+      "baseUrl": "https://mwaseemzakir.github.io/Multiverse.Globalization/"
+    },
+    "postProcessors": [ "ExtractSearchIndex" ]
+  }
+}

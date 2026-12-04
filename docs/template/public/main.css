@@ -1,0 +1,6 @@
+/* The package logo is a large raster image; keep it navbar-sized. */
+#logo {
+  height: 40px;
+  width: auto;
+  margin-right: 0.5rem;
+}

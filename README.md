@@ -3,7 +3,10 @@
 [![NuGet Version](https://img.shields.io/nuget/v/Multiverse.svg?logo=nuget&color=blue)](https://www.nuget.org/packages/Multiverse/)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/Multiverse.svg?logo=nuget&color=green)](https://www.nuget.org/packages/Multiverse/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Build](https://github.com/Mwaseemzakir/Multiverse/actions/workflows/nuget-publish.yml/badge.svg)](https://github.com/Mwaseemzakir/Multiverse/actions)
+[![Build](https://github.com/Mwaseemzakir/Multiverse.Globalization/actions/workflows/nuget-publish.yml/badge.svg)](https://github.com/Mwaseemzakir/Multiverse.Globalization/actions)
+[![Docs](https://img.shields.io/badge/docs-website-blue)](https://mwaseemzakir.github.io/Multiverse.Globalization/)
+
+**Documentation website:** <https://mwaseemzakir.github.io/Multiverse.Globalization/>, which has this guide plus a full API reference.
 
 **Multiverse** is a lightweight, zero-dependency .NET library that provides a comprehensive, standards-compliant dataset of **countries**, **currencies**, and **languages** from around the globe — making it an essential building block for internationalization (i18n) and localization (l10n) in any .NET application.
 
@@ -173,6 +176,18 @@ dotnet add package Multiverse
 | [`Multiverse.EntityFrameworkCore`](https://www.nuget.org/packages/Multiverse.EntityFrameworkCore/) | `AddMultiverseConventions()` — store `Country`, `Currency`, `Iban` as ISO-code columns |
 
 See [Framework Integration](#framework-integration).
+
+### From GitHub Packages
+
+Every release is published to both nuget.org and GitHub Packages. Most projects should use nuget.org.
+GitHub Packages requires authentication even for public packages. To use it, create a personal
+access token (classic) with the `read:packages` scope, then add the feed:
+
+```bash
+dotnet nuget add source "https://nuget.pkg.github.com/Mwaseemzakir/index.json" \
+  --name github-mwaseemzakir --username YOUR_GITHUB_USERNAME --password YOUR_TOKEN
+dotnet add package Multiverse --source github-mwaseemzakir
+```
 
 ---
 
@@ -1902,7 +1917,7 @@ dotnet test
 
 ## Contributing
 
-Contributions, issues, and feature requests are welcome! Feel free to open an issue or submit a pull request on the [GitHub repository](https://github.com/Mwaseemzakir/Multiverse).
+Contributions, issues, and feature requests are welcome! Feel free to open an issue or submit a pull request on the [GitHub repository](https://github.com/Mwaseemzakir/Multiverse.Globalization).
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/my-feature`)

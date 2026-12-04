@@ -9,9 +9,15 @@ jobs:
   build-and-publish:
     runs-on: ubuntu-latest
 
+    # packages: write lets GITHUB_TOKEN push to GitHub Packages.
+    permissions:
+      contents: read
+      packages: write
+
     env:
       PROJECT_PATH: "Multiverse/Multiverse.Globalization.csproj"
       PACKAGE_SOURCE: "https://api.nuget.org/v3/index.json"
+      GITHUB_PACKAGE_SOURCE: "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
 
     steps:
       - name: Checkout repository
@@ -54,3 +60,8 @@ jobs:
 
       - name: Push NuGet packages
         run: dotnet nuget push "nupkgs/*.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source "${{ env.PACKAGE_SOURCE }}" --skip-duplicate
+
+      # GitHub links each package to this repository through the RepositoryUrl in the .csproj
+      # files, so that URL must match the repository name.
+      - name: Push packages to GitHub Packages
+        run: dotnet nuget push "nupkgs/*.nupkg" --api-key ${{ secrets.GITHUB_TOKEN }} --source "${{ env.GITHUB_PACKAGE_SOURCE }}" --skip-duplicate

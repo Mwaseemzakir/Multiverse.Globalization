@@ -1,0 +1,14 @@
+- name: Multiverse
+  href: ../../README.md
+- name: Companion packages
+  items:
+    - name: Multiverse.AspNetCore
+      href: ../../Multiverse.AspNetCore/README.md
+    - name: Multiverse.FluentValidation
+      href: ../../Multiverse.FluentValidation/README.md
+    - name: Multiverse.EntityFrameworkCore
+      href: ../../Multiverse.EntityFrameworkCore/README.md
+- name: Data sources
+  href: ../../DATA_SOURCES.md
+- name: Release notes
+  href: ../../RELEASE_NOTES.md

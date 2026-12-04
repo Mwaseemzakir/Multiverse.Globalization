@@ -7,9 +7,9 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Authors>Muhammad Waseem</Authors>
     <Version>2.1.0</Version>
-    <RepositoryUrl>https://github.com/Mwaseemzakir/Multiverse</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Mwaseemzakir/Multiverse.Globalization</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageProjectUrl>https://github.com/Mwaseemzakir/Multiverse</PackageProjectUrl>
+    <PackageProjectUrl>https://mwaseemzakir.github.io/Multiverse.Globalization/</PackageProjectUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <Copyright>Muhammad Waseem - $([System.DateTime]::Now.Year)</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
