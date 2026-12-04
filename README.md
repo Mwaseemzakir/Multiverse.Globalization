@@ -69,15 +69,25 @@
   - [Phone Numbers](#phone-numbers)
   - [Numbers & Addresses](#numbers--addresses)
   - [Money](#money)
+  - [IBAN](#iban)
+  - [VAT Numbers](#vat-numbers)
+  - [Address Forms](#address-forms)
 - [Business Days](#business-days)
   - [Weekends](#weekends)
   - [Holidays for a Year](#holidays-for-a-year)
   - [Substitute Days](#substitute-days)
   - [Working-Day Arithmetic](#working-day-arithmetic)
+  - [Islamic & Lunar Holidays](#islamic--lunar-holidays)
+  - [Hindu & Buddhist Holidays](#hindu--buddhist-holidays)
+  - [Regional Holidays](#regional-holidays)
 - [Querying & Search](#querying--search)
   - [Filters](#filters)
   - [Search](#search)
   - [Geographic Queries](#geographic-queries)
+- [Framework Integration](#framework-integration)
+  - [Companion Packages](#companion-packages)
+  - [JSON](#json)
+  - [Binding & Parsing](#binding--parsing)
 - [Exception Handling](#exception-handling)
 - [Best Practices](#best-practices)
 - [API Reference Summary](#api-reference-summary)
@@ -98,7 +108,8 @@
 | **Currencies** | ISO 4217 (code, numeric) | 150+ world currencies with decimal places (minor units) and reverse country lookup |
 | **Languages** | ISO 639-1 & ISO 639-2 (alpha-2, alpha-3) | 475+ languages with native names, scripts & text direction (LTR/RTL) |
 | **Holidays** | Fixed-date public holidays | Explicit records for 213 country/area codes |
-| **Movable Holidays** | Date-varies-by-year holidays | Explicit rules for 48 country/area codes |
+| **Movable Holidays** | Easter-based, nth-weekday, Islamic (Hijri), East Asian lunisolar & Hindu/Buddhist holidays | Explicit rules for 109 country/area codes, including Eid, Lunar New Year, Chuseok, Diwali, Holi, Vesak & Sri Lankan Poya days |
+| **Regional Holidays** | State/province holidays | German states, Canadian provinces, and the best-known US state holidays |
 | **Time Zones** | IANA Time Zone Database | IANA identifiers for all 250 compatibility records plus supplemental `XK`; date-aware rules use the host OS |
 | **Electrical Systems** | Plug types, voltage & frequency | Explicit records for 247 country/area codes |
 | **Emergency Numbers** | Emergency telephone numbers | Police, fire, ambulance numbers for all 250 countries |
@@ -108,9 +119,13 @@
 | **Subdivisions** | ISO 3166-2 | Explicit records for 59 country/area codes |
 | **Weekends** | Working-week conventions | Saturday–Sunday by default, with 22 explicit deviations (Friday–Saturday, Friday-only, Saturday-only, split) |
 | **Substitute Days** | Holiday-in-lieu rules | Explicit rules for 13 country codes; no substitution elsewhere |
+| **IBAN** | ISO 13616 / SWIFT IBAN registry | 87 countries — length, BBAN structure & mod-97 checksum |
+| **VAT Numbers** | EU VIES formats + UK, CH, NO | Format validation for 31 prefixes |
+| **Address Forms** | Required fields & field labels | Every country, with explicit rules for 17 (e.g. "ZIP code", "Prefecture", "Eircode") |
 
 - **Country-centric design** — each `Country` carries its `Currency` and `OfficialLanguages`; one lookup gives you everything
-- **Not just data** — validate postal codes and phone numbers, format money and addresses, and do working-day arithmetic straight off the country
+- **Not just data** — validate postal codes, phone numbers, IBANs and VAT numbers, format money and addresses, and do working-day arithmetic (national or regional) straight off the country
+- **Framework-ready** — JSON converters, `IParsable<T>` and `TypeConverter` support, plus companion packages for ASP.NET Core, FluentValidation, and EF Core
 - **Fast lookups** — pre-built dictionary maps for O(1) retrieval by code, name, or number
 - **Case-insensitive** — all lookups normalize input automatically
 - **Null-safe** — `OrDefault` variants return `null` instead of throwing
@@ -146,8 +161,18 @@ dotnet add package Multiverse
 
 ### PackageReference
 ```xml
-<PackageReference Include="Multiverse" Version="2.0.47" />
+<PackageReference Include="Multiverse" Version="2.1.0" />
 ```
+
+### Companion Packages
+
+| Package | Adds |
+|---|---|
+| [`Multiverse.AspNetCore`](https://www.nuget.org/packages/Multiverse.AspNetCore/) | `[ValidCountry]`, `[ValidPostalCode]`, `[ValidPhoneNumber]`, `[ValidIban]`, `[ValidVatNumber]` attributes and `services.AddMultiverse()` JSON setup |
+| [`Multiverse.FluentValidation`](https://www.nuget.org/packages/Multiverse.FluentValidation/) | `.IsCountryCode()`, `.IsPostalCodeFor(x => x.Country)`, `.IsIban()`, ... |
+| [`Multiverse.EntityFrameworkCore`](https://www.nuget.org/packages/Multiverse.EntityFrameworkCore/) | `AddMultiverseConventions()` — store `Country`, `Currency`, `Iban` as ISO-code columns |
+
+See [Framework Integration](#framework-integration).
 
 ---
 
@@ -241,7 +266,11 @@ Use `Country.GetCurrent()` for the current ISO catalog. `Country.GetAll()` prese
 | `Locale` | `CountryLocale?` | Locale & formatting conventions | `dd/MM/yyyy, Metric` |
 | `Translations` | `IReadOnlyDictionary<string, string>` | Country name in multiple languages | `{"fr":"Pakistan","es":"Pakistán"}` |
 | `Subdivisions` | `IReadOnlyList<Subdivision>` | ISO 3166-2 administrative subdivisions | `[Punjab, Sindh, ...]` |
-| `MovableHolidays` | `IReadOnlyList<MovableHoliday>` | Movable holidays (dates vary by year) | `[Shab-e-Meraj, ...]` |
+| `IbanFormat` | `IbanFormat?` | Registered IBAN length and BBAN layout (null if no IBANs) | `24, 4!a16!c` |
+| `VatNumberFormat` | `VatNumberFormat?` | VAT-number format (EU, UK, CH, NO) | `null` for PK |
+| `AddressForm` | `AddressForm` | Address form rules: required fields, labels, validation | `Postal code (required)` |
+| `HolidayCalendar` | `HolidayCalendar` | National holiday calendar; `GetHolidayCalendar("DE-BY")` for regional | — |
+| `MovableHolidays` | `IReadOnlyList<MovableHoliday>` | Movable holidays (dates vary by year) | `[Eid al-Fitr, Eid al-Adha, ...]` |
 
 ### Accessing a Country's Currency
 
@@ -541,7 +570,9 @@ The `Language` class provides access to **475+ languages** based on the **ISO 63
 |---|---|---|---|
 | `Name` | `string` | Language name (may include alternates) | `"Spanish; Castilian"` |
 | `Alpha2Code` | `string` | ISO 639-1 code (2-letter, may be empty) | `"es"` |
-| `Alpha3Code` | `string` | ISO 639-2 code (3-letter) | `"spa"` |
+| `Alpha3Code` | `string` | ISO 639-2 code (3-letter), as stored | `"spa"` |
+| `Alpha3BibliographicCode` | `string` | ISO 639-2/B code — differs for 20 languages | `"ger"` (German) |
+| `Alpha3TerminologyCode` | `string` | ISO 639-2/T code, the form ISO 639-3 and BCP 47 use | `"deu"` (German) |
 | `NativeName` | `string` | Native name of the language | `"Español"` |
 | `Script` | `string` | Primary writing script | `"Latin"`, `"Arabic"`, `"Cyrillic"` |
 | `TextDirection` | `TextDirection` | Text direction (LTR or RTL) | `TextDirection.LeftToRight` |
@@ -557,6 +588,7 @@ An **identifier** can be the alpha-2 code, alpha-3 code, or the full language na
 Language english = Language.GetLanguage("en");
 Language arabic  = Language.GetLanguage("ara");
 Language hindi   = Language.GetLanguage("Hindi");
+Language german  = Language.GetLanguage("deu");   // either ISO 639-2 form: "deu" or "ger"
 
 Console.WriteLine($"{english.Name} ({english.Alpha2Code}/{english.Alpha3Code})");
 // English (en/eng)
@@ -951,7 +983,7 @@ Console.WriteLine(mc.Subdivisions.Count); // 0
 
 ### Movable Holidays
 
-Movable holidays have dates that vary by year (e.g. Easter, Thanksgiving). Use `GetDate(year)` to compute the actual date:
+Movable holidays have dates that vary by year — Easter, Thanksgiving, Eid al-Fitr, Lunar New Year. Use `GetDate(year)` to compute the actual date (see [Islamic & Lunar Holidays](#islamic--lunar-holidays) for the calendar-based ones):
 
 ```csharp
 var usa = Country.GetCountry("US");
@@ -1079,6 +1111,77 @@ usd.FromMinorUnits(123450L);  // 1234.50
 Currency.GetCurrency("KWD").ToMinorUnits(1.5m); // 1500 — the dinar has three
 ```
 
+### IBAN
+
+Validates against the SWIFT IBAN registry: country, length, BBAN layout, and the ISO 7064 mod-97
+check digits. Namespace: `Multiverse.Globalization.Banking`.
+
+```csharp
+Iban.IsValid("DE89 3704 0044 0532 0130 00");          // true — print or electronic format
+Iban.Validate("DE89370400440532013001");              // IbanError.InvalidChecksum
+Iban.Validate("DE8937040044053201300");               // IbanError.InvalidLength
+
+var iban = Iban.Parse("gb29nwbk60161331926819");
+iban.Value;            // "GB29NWBK60161331926819"
+iban.ToPrintFormat();  // "GB29 NWBK 6016 1331 9268 19"
+iban.Bban;             // "NWBK60161331926819"
+iban.Country;          // United Kingdom
+
+// Scoped to a country — a valid German IBAN is not a valid French one
+Country.GetCountry("FR").IsValidIban("DE89370400440532013000"); // false
+Country.GetCountry("PK").UsesIban;                              // true (24 characters)
+Country.GetCountry("US").UsesIban;                              // false
+```
+
+Validation is offline: a valid IBAN is well-formed and internally consistent, not proof the
+account exists.
+
+### VAT Numbers
+
+Format validation for the 27 EU member states (as used by VIES), the UK (including Northern
+Ireland's `XI`), Switzerland, and Norway. Namespace: `Multiverse.Globalization.Tax`.
+
+```csharp
+VatNumber.IsValid("DE 123 456 789");     // true — spaces, dots and hyphens are ignored
+VatNumber.IsValid("GR123456789");        // false — Greece uses the "EL" prefix
+
+var vat = VatNumber.Parse("CHE-123.456.789 MWST");
+vat.CountryCode;  // "CH"
+vat.IsEu;         // false
+
+// Scoped to a country, the prefix is optional
+var germany = Country.GetCountry("DE");
+germany.IsValidVatNumber("123456789");      // true
+germany.IsValidVatNumber("FR12345678901");  // false
+germany.VatNumberFormat!.Example;           // "DE123456789"
+```
+
+This is a format check; confirm registration with VIES, HMRC, or the Swiss UID register.
+
+### Address Forms
+
+`Country.AddressForm` tells a checkout or sign-up form which fields to show, what to call them,
+and which are required — then validates what comes back.
+
+```csharp
+var us = Country.GetCountry("US").AddressForm;
+us.StateLabel;          // "State"
+us.PostalCodeLabel;     // "ZIP code"
+us.RequiresState;       // true
+us.StateOptions;        // the 50 states + DC, for a dropdown
+
+us.Validate("1 Main St", "Austin", null, "ABCDE");
+// [State: State is required., PostalCode: 'ABCDE' is not a valid ZIP code.]
+
+Country.GetCountry("GB").AddressForm.PostalCodeLabel;  // "Postcode" (county optional)
+Country.GetCountry("JP").AddressForm.StateLabel;       // "Prefecture"
+Country.GetCountry("IE").AddressForm.RequiresPostalCode; // false — Eircode is optional
+Country.GetCountry("AE").AddressForm.HasPostalCodes;   // false — hide the field
+```
+
+States are checked against `StateOptions` (by code, `"US-CA"`, or name) only for the US, Canada,
+and Australia, where the subdivision list is complete; elsewhere the field is free text.
+
 ---
 
 ## Business Days
@@ -1172,6 +1275,103 @@ us.CountBusinessDays(new DateTime(2026, 6, 29), new DateTime(2026, 7, 10)); // 9
 Country.GetCountry("SA").AddBusinessDays(new DateTime(2026, 3, 5), 1); // 2026-03-08 (Sunday)
 ```
 
+### Islamic & Lunar Holidays
+
+Eid al-Fitr, Eid al-Adha, Ashura, Mawlid and other Islamic holidays are computed from the Hijri
+calendar for 65 countries; Lunar New Year, Qingming, Dragon Boat, Mid-Autumn, Seollal and Chuseok
+from the Chinese and Korean lunisolar calendars. Both use calendars built into .NET, so there are
+still no dependencies.
+
+```csharp
+var pakistan = Country.GetCountry("PK");
+
+pakistan.GetHolidays(2025).Where(h => h.IsMovable);
+// Eid al-Fitr (Mar 30), Eid al-Fitr (Day 2), Eid al-Fitr (Day 3), Eid al-Adha (Jun 06), ...
+
+pakistan.IsWorkingDay(new DateTime(2025, 3, 31)); // false
+
+Country.GetCountry("CN").IsHoliday(new DateTime(2025, 1, 29)); // true — Spring Festival
+Country.GetCountry("KR").IsHoliday(new DateTime(2024, 9, 17)); // true — Chuseok
+
+// The calendar conversions are public
+MovableHoliday.FromHijri(2026, 10, 1);        // [2026-03-20] — 1 Shawwal
+MovableHoliday.FromChineseLunar(2027, 1, 1);  // 2027-02-06
+```
+
+> **Islamic dates are estimates.** They come from the Umm al-Qura calendar, which matches Saudi
+> announcements, but most countries start each month on a local moon sighting and often observe a
+> day later — Pakistan marked Eid al-Fitr 2025 on March 31. Such occurrences carry
+> `IsEstimated = true`; treat them as planning dates and confirm against the official
+> announcement where a day matters. A holiday that falls twice in one Gregorian year (Eid al-Fitr
+> in 2000) is reported twice; `MovableHoliday.GetDates(year)` returns both.
+
+### Hindu & Buddhist Holidays
+
+.NET has no Hindu calendar, so Multiverse computes one from the positions of the Sun and Moon —
+still with no dependencies. Diwali, Holi, Dussehra and Buddha Purnima for India; Deepavali for
+Singapore, Malaysia and Sri Lanka; Vesak for Singapore; and every full moon Poya day in Sri Lanka.
+
+```csharp
+var india = Country.GetCountry("IN");
+india.GetHolidays(2025).Single(h => h.Name == "Diwali").Date;   // 2025-10-20
+india.IsWorkingDay(new DateTime(2025, 3, 14));                  // false — Holi
+
+var sriLanka = Country.GetCountry("LK");
+sriLanka.GetHolidays(2025).Count(h => h.Name.EndsWith("Poya Day")); // 13 — 12 Poyas + the day after Vesak
+
+// The calendar itself is public
+HinduCalendar.GetTithi(DateTime.UtcNow);         // 1–30
+HinduCalendar.GetMonths(2023);                   // ... Adhika Shravana, Shravana, ...
+LunarPhases.NextFullMoon(DateTime.UtcNow);       // to the minute
+```
+
+Each festival is the day its lunar day (tithi) is in effect at the moment tradition prescribes —
+Diwali at dusk, Buddha Purnima at sunrise, the Tamil Deepavali at dawn. Checked against
+published holiday lists for 2015–2027: Diwali, Buddha Purnima, Tamil Deepavali and Singapore Vesak
+match every year; the few published dates the rules miss (Holi 2022 and 2027, Dussehra 2026, six
+Sri Lankan Poyas) are pinned. All are flagged `IsEstimated` — later years are predictions, and
+Indian states often observe a festival a day apart. See [Data Sources](DATA_SOURCES.md#hindu-and-buddhist-holidays).
+
+### Regional Holidays
+
+`GetHolidayCalendar` adds a subdivision's own holidays to the national calendar. The returned
+`HolidayCalendar` has the same holiday and working-day methods as `Country`.
+
+```csharp
+var germany = Country.GetCountry("DE");
+var bavaria = germany.GetHolidayCalendar("DE-BY");    // or just "BY"
+
+var corpusChristi = new DateTime(2025, 6, 19);
+germany.IsHoliday(corpusChristi);    // false — not a national holiday
+bavaria.IsHoliday(corpusChristi);    // true
+
+bavaria.AddBusinessDays(new DateTime(2025, 6, 18), 1); // 2025-06-20
+germany.AddBusinessDays(new DateTime(2025, 6, 18), 1); // 2025-06-19
+
+bavaria.GetHolidays(2025).Where(h => h.IsRegional);    // Epiphany, Corpus Christi, All Saints' Day
+
+Country.GetCountry("CA").GetHolidayCalendar("ON").IsHoliday(new DateTime(2025, 2, 17)); // Family Day
+Country.GetCountry("US").GetHolidayCalendar("MA").IsHoliday(new DateTime(2025, 4, 21)); // Patriots' Day
+```
+
+A subdivision can also *drop* national holidays it does not observe:
+
+```csharp
+var swiss = Country.GetCountry("CH");
+var goodFriday = new DateTime(2025, 4, 18);
+
+swiss.IsHoliday(goodFriday);                              // true — observed in most cantons
+swiss.GetHolidayCalendar("TI").IsHoliday(goodFriday);     // false — not in Ticino
+swiss.GetHolidayCalendar("VS").ExcludedNationalHolidays;  // [Good Friday, Easter Monday, Whit Monday]
+
+// Australia: King's Birthday is June nationally, September in WA, October in QLD
+Country.GetCountry("AU").GetHolidayCalendar("QLD").IsHoliday(new DateTime(2024, 10, 7)); // true
+```
+
+Coverage: all 16 German states, Canadian provinces, well-known US state holidays (state
+government closures — private employers need not observe them), Australia's state King's
+Birthdays, and the Swiss cantons that skip Easter-cycle holidays.
+
 ---
 
 ## Querying & Search
@@ -1227,6 +1427,60 @@ Country.NearestTo(35.6762, 139.6503, count: 3); // [Japan, South Korea, ...]
 ```
 
 `DistanceTo` returns `null` when either capital has no coordinates on record.
+
+---
+
+## Framework Integration
+
+### Companion Packages
+
+```csharp
+// Multiverse.AspNetCore — DataAnnotations
+public sealed class CheckoutRequest
+{
+    [Required, ValidCountry] public string Country { get; set; } = "";
+    [Required, ValidPostalCode(nameof(Country))] public string PostalCode { get; set; } = "";
+    [ValidPhoneNumber(nameof(Country))] public string? Phone { get; set; }
+    [ValidIban] public string? Iban { get; set; }
+}
+
+// Multiverse.FluentValidation
+RuleFor(x => x.PostalCode).NotEmpty().IsPostalCodeFor(x => x.Country);
+RuleFor(x => x.Iban).IsIbanFor(x => x.Country);
+
+// Multiverse.EntityFrameworkCore — Country stored as "PK", Currency as "PKR"
+protected override void ConfigureConventions(ModelConfigurationBuilder builder)
+    => builder.AddMultiverseConventions();
+```
+
+### JSON
+
+Opt-in System.Text.Json converters (on .NET 6+) write each type as its code and read any
+identifier the lookup accepts:
+
+```csharp
+using Multiverse.Globalization.Serialization;
+
+var options = new JsonSerializerOptions().AddMultiverseConverters();
+JsonSerializer.Serialize(order, options);
+// {"ShipTo":"PK","Currency":"PKR","Language":"ur","Iban":"PK36SCBL0000001123456702"}
+
+// ASP.NET Core (Multiverse.AspNetCore): minimal APIs and MVC in one line
+builder.Services.AddMultiverse();
+```
+
+### Binding & Parsing
+
+`Country`, `Currency`, and `Language` implement `TryParse` and `IParsable<T>` (on .NET 7+), so
+ASP.NET Core binds them straight from routes and query strings, and carry a `TypeConverter` for
+configuration binding:
+
+```csharp
+app.MapGet("/holidays/{country}/{year:int}", (Country country, int year) => country.GetHolidays(year));
+
+Country.TryParse("Pakistan", out var pk);   // true
+Currency.TryParse("eur", out var eur);      // true
+```
 
 ---
 
@@ -1570,7 +1824,7 @@ Country.GetCountry("Us");
 
 ## Testing
 
-The project includes a comprehensive test suite with **745 unit tests** covering every public API, edge case, and data integrity check across the entire library.
+The project includes a comprehensive test suite — over **1,250 unit tests** for the core library plus integration tests for the ASP.NET Core, FluentValidation, and EF Core packages — covering every public API, edge case, and data integrity check.
 
 ### Running Tests
 
@@ -1609,6 +1863,13 @@ dotnet test
 | `HolidayObservanceTests` | 17 | Substitute-day rules, double bank holidays, observance exclusion |
 | `BusinessDayTests` | 34 | Year-aware holidays, working-day arithmetic, whole-catalog sanity |
 | `CountryQueryTests` | 39 | Region/currency/language/calling-code filters, ranked search, geographic queries |
+| `LunarHolidayTests` | 50+ | Hijri and lunisolar conversion against announced dates, double occurrences, country data |
+| `RegionalHolidayTests` | 15+ | Subdivision calendars, regional-only holidays, regional working-day arithmetic |
+| `HinduBuddhistHolidayTests` | 160+ | Moon phases to the minute, tithis, intercalary months, every published Indian/Singapore/Sri Lankan date |
+| `IbanTests` | 100+ | One SWIFT-registry example per country, error reasons, formatting |
+| `VatNumberTests` | 45+ | Every prefix's format, normalisation, Greece/Northern Ireland special cases |
+| `AddressFormTests` | 12 | Labels, required fields, state and postal-code validation |
+| `SerializationTests` | 15+ | `TryParse`/`IParsable`, `TypeConverter`, JSON round trips and dictionary keys |
 
 ### What's Tested
 

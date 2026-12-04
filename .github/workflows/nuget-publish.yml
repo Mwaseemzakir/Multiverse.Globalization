@@ -46,8 +46,11 @@ jobs:
       - name: Run Tests
         run: dotnet test --configuration Release --no-build --verbosity normal
 
-      - name: Pack package
-        run: dotnet pack "${{ env.PROJECT_PATH }}" --configuration Release --no-build --output nupkgs /p:PackageVersion=${{ env.PACKAGE_VERSION }}
+      # Packs every packable project — Multiverse plus the Multiverse.AspNetCore,
+      # Multiverse.FluentValidation, and Multiverse.EntityFrameworkCore add-ons — under one
+      # shared version, so each add-on depends on the exact core version it was built with.
+      - name: Pack packages
+        run: dotnet pack Multiverse.sln --configuration Release --no-build --output nupkgs /p:PackageVersion=${{ env.PACKAGE_VERSION }}
 
-      - name: Push NuGet Package
+      - name: Push NuGet packages
         run: dotnet nuget push "nupkgs/*.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source "${{ env.PACKAGE_SOURCE }}" --skip-duplicate

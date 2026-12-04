@@ -13,6 +13,18 @@ public sealed class HolidayOccurrence
     }
 
     internal HolidayOccurrence(string name, DateTime date, DateTime observedDate, HolidayType type, bool isMovable)
+        : this(name, date, observedDate, type, isMovable, isEstimated: false, subdivisionCode: null)
+    {
+    }
+
+    internal HolidayOccurrence(
+        string name,
+        DateTime date,
+        DateTime observedDate,
+        HolidayType type,
+        bool isMovable,
+        bool isEstimated,
+        string? subdivisionCode = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentNullException(nameof(name));
@@ -22,6 +34,8 @@ public sealed class HolidayOccurrence
         ObservedDate = observedDate.Date;
         Type = type;
         IsMovable = isMovable;
+        IsEstimated = isEstimated;
+        SubdivisionCode = subdivisionCode;
     }
 
     /// <summary>Holiday name, e.g. "Independence Day", "Easter Sunday".</summary>
@@ -51,6 +65,22 @@ public sealed class HolidayOccurrence
     /// rather than a fixed month/day <see cref="Holiday"/>.
     /// </summary>
     public bool IsMovable { get; }
+
+    /// <summary>
+    /// Whether <see cref="Date"/> is a calendar prediction that the official announcement may
+    /// move by a day — true for Islamic holidays, which depend on the sighting of the new moon.
+    /// See <see cref="MovableHoliday.IsEstimated"/>.
+    /// </summary>
+    public bool IsEstimated { get; }
+
+    /// <summary>
+    /// The ISO 3166-2 code of the subdivision this holiday is limited to (e.g. "DE-BY"), or
+    /// null for a national holiday.
+    /// </summary>
+    public string? SubdivisionCode { get; }
+
+    /// <summary>Whether this holiday applies only in one subdivision rather than nationwide.</summary>
+    public bool IsRegional => SubdivisionCode is not null;
 
     /// <inheritdoc/>
     public override string ToString() => IsSubstituted

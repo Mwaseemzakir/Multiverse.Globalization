@@ -93,4 +93,42 @@ public class PostalCodeValidationTests
             country.Locale.IsValidPostalCode("AB1 2CD");
         }
     }
+
+    [Fact]
+    public void PostalCodeFormat_Should_ExposeTheCountrysPattern()
+    {
+        var us = Country.GetCountry("US").Locale!;
+
+        Assert.False(string.IsNullOrEmpty(us.PostalCodeFormat));
+        Assert.Matches(us.PostalCodeFormat, "90210");
+    }
+
+    [Fact]
+    public void IsValidPostalCode_Should_IgnoreSurroundingWhitespace()
+    {
+        var us = Country.GetCountry("US").Locale!;
+
+        Assert.True(us.IsValidPostalCode("  90210  "));
+        Assert.True(us.IsValidPostalCode("\t90210-1234\n"));
+    }
+
+    [Fact]
+    public void IsValidPostalCode_Should_TreatANullPatternAsNoPostalSystem()
+    {
+        var locale = new CountryLocale("dd/MM/yyyy", ".", ",", MeasurementSystem.Metric, DayOfWeek.Monday, null!, "");
+
+        Assert.False(locale.HasPostalCodes);
+        Assert.True(locale.IsValidPostalCode(null));
+        Assert.False(locale.IsValidPostalCode("12345"));
+    }
+
+    [Fact]
+    public void IsValidPostalCode_Should_ReturnFalseRatherThanHangOnACatastrophicPattern()
+    {
+        // A nested quantifier backtracks exponentially on a near-miss; the regex timeout
+        // must turn that into a rejection instead of a hang or an exception.
+        var locale = new CountryLocale("dd/MM/yyyy", ".", ",", MeasurementSystem.Metric, DayOfWeek.Monday, "^(a+)+$", "");
+
+        Assert.False(locale.IsValidPostalCode(new string('a', 40) + "!"));
+    }
 }

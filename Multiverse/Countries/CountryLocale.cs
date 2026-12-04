@@ -24,13 +24,13 @@ public sealed class CountryLocale
         string postalCodeFormat,
         string addressFormat)
     {
-        DateFormat = dateFormat;
+        DateFormat = dateFormat ?? string.Empty;
         NumberDecimalSeparator = numberDecimalSeparator;
         NumberGroupSeparator = numberGroupSeparator;
         MeasurementSystem = measurementSystem;
         WeekStartDay = weekStartDay;
-        PostalCodeFormat = postalCodeFormat;
-        AddressFormat = addressFormat;
+        PostalCodeFormat = postalCodeFormat ?? string.Empty;
+        AddressFormat = addressFormat ?? string.Empty;
     }
 
     /// <summary>Primary date format string, e.g. "MM/dd/yyyy", "dd/MM/yyyy", "yyyy-MM-dd".</summary>
