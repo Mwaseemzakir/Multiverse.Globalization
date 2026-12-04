@@ -22,7 +22,7 @@
             @(string.Join(", ", new[] { country.SubRegion, country.Region }.Where(s => s.Length > 0)))
             @if (country.Capital.Length > 0)
             {
-                <text>· capital @country.Capital</text>
+                <text> · capital @country.Capital</text>
             }
         </p>
         <div class="badges">
@@ -187,7 +187,7 @@
             {
                 <dt>Week starts</dt><dd>@weekLocale.WeekStartDay</dd>
             }
-            <dt>Observed days</dt><dd>@Catalog.Words(country.ObservanceRule)</dd>
+            <dt>Observed days</dt><dd>@Catalog.Observance(country.ObservanceRule)</dd>
             <dt>Holidays</dt><dd><a href="holidays?country=@country.Alpha2Code">@holidays.Count in @year →</a></dd>
         </dl>
     </section>
@@ -213,7 +213,7 @@
                 </dd>
             </dl>
             <p class="label">Address label</p>
-            <pre class="address">@locale.FormatAddress(SampleStreet, SampleCity, country.AddressForm.StateOptions.FirstOrDefault()?.Name ?? (country.AddressForm.RequiresState ? "State" : null), locale.HasPostalCodes ? "12345" : null, country.Name)</pre>
+            <pre class="address">@locale.FormatAddress(SampleStreet, SampleCity, country.AddressForm.StateOptions.FirstOrDefault()?.Name ?? (country.AddressForm.RequiresState ? country.AddressForm.StateLabel : null), locale.HasPostalCodes ? "12345" : null, country.Name)</pre>
             <p class="muted small">Placeholder street, city and postal code laid out with <code>Locale.FormatAddress</code>. <a href="address?country=@country.Alpha2Code">Try the address form →</a></p>
         }
         else

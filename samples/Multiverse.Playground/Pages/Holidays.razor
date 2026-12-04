@@ -37,7 +37,7 @@
     <div><strong>@holidays.Count</strong><span>holidays</span></div>
     <div><strong>@workingDays</strong><span>working days in @year</span></div>
     <div><strong>@string.Join(" + ", calendar.WeekendDays.Select(d => d.ToString()[..3]))</strong><span>weekend</span></div>
-    <div><strong class="small-strong">@Catalog.Words(calendar.ObservanceRule)</strong><span>when a holiday hits the weekend</span></div>
+    <div><strong class="small-strong">@Catalog.Observance(calendar.ObservanceRule)</strong><span>when a holiday hits the weekend</span></div>
 </div>
 
 <div class="holidays-layout">

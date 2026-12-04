@@ -32,6 +32,15 @@ public static class Catalog
         _ => Number(value),
     };
 
+    /// <summary>What happens to a holiday that falls on a weekend, in words.</summary>
+    public static string Observance(Multiverse.Globalization.Holidays.HolidayObservanceRule rule) => rule switch
+    {
+        Multiverse.Globalization.Holidays.HolidayObservanceRule.NextWorkingDay => "Moved to the next working day",
+        Multiverse.Globalization.Holidays.HolidayObservanceRule.NearestWorkingDay => "Moved to the nearest working day",
+        Multiverse.Globalization.Holidays.HolidayObservanceRule.NextWorkingDayIfSunday => "Moved to Monday if on a Sunday",
+        _ => "Not moved",
+    };
+
     /// <summary>Splits PascalCase enum names for display: NextWorkingDayIfSunday → "Next working day if Sunday".</summary>
     public static string Words(Enum value)
     {

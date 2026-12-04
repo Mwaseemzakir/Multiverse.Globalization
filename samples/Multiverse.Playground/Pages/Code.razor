@@ -32,7 +32,8 @@
         <span class="spacer"></span>
         <button class="ghost" @onclick="Share" title="Copy a link that opens this code">@shareLabel</button>
         <button class="primary" @onclick="Run" disabled="@running">
-            @(running ? (Runner.IsReady ? "Running…" : "Loading compiler…") : "▶ Run")
+            @(running ? (Runner.IsReady ? "Running…" : "Loading compiler…") : "Run")
+            <kbd class="hint">Ctrl+Enter</kbd>
         </button>
     </div>
 
