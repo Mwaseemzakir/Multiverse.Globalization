@@ -104,4 +104,24 @@ public class WeekendTests
             Assert.False(isDefault, $"{entry.Key} is listed as an exception but matches the default weekend.");
         }
     }
+
+    [Fact]
+    public void WeekendHelper_Default_Should_BeSaturdayAndSunday()
+    {
+        Assert.Equal([DayOfWeek.Saturday, DayOfWeek.Sunday], WeekendHelper.Default);
+    }
+
+    [Fact]
+    public void WeekendHelper_Exceptions_Should_MatchEachCountrysWeekendDays()
+    {
+        foreach (var entry in WeekendHelper.Exceptions)
+            Assert.Equal(entry.Value, Country.GetCountry(entry.Key).WeekendDays);
+    }
+
+    [Fact]
+    public void WeekendHelper_Exceptions_Should_BeCaseInsensitive()
+    {
+        Assert.True(WeekendHelper.Exceptions.ContainsKey("sa"));
+        Assert.Equal(WeekendHelper.Exceptions["SA"], WeekendHelper.Exceptions["sa"]);
+    }
 }

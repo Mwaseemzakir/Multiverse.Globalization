@@ -5,13 +5,18 @@ namespace Multiverse.Globalization.Languages;
 /// <summary>
 /// Represents an ISO 639 language with its alpha-2/alpha-3 codes, name, and extended data.
 /// </summary>
-public sealed class Language
+public sealed partial class Language
 {
     /// <summary>Full English name of the language.</summary>
     public string Name { get; }
     /// <summary>ISO 639-1 two-letter language code, e.g. "en", "fr".</summary>
     public string Alpha2Code { get; }
-    /// <summary>ISO 639-2/T three-letter language code, e.g. "eng", "fra".</summary>
+    /// <summary>
+    /// ISO 639-2 three-letter code as stored in the catalog, e.g. "eng". For the 20 languages
+    /// with two codes this is usually the bibliographic form ("fre", "ger"); use
+    /// <see cref="Alpha3TerminologyCode"/> or <see cref="Alpha3BibliographicCode"/> when you need
+    /// a specific form. Lookups accept both.
+    /// </summary>
     public string Alpha3Code { get; }
 
     /// <summary>Native name of the language, e.g. "Deutsch" for German, "العربية" for Arabic.</summary>
@@ -57,6 +62,10 @@ public sealed class Language
         if (Alpha3CodeMap.TryGetValue(identifier, out var byAlpha3))
             return byAlpha3;
 
+        // The catalog stores one alpha-3 form per language; accept the other ("deu" for "ger").
+        if (FindByAlternateAlpha3(identifier) is { } byAlternate)
+            return byAlternate;
+
         if (NameMap.TryGetValue(identifier, out var byName))
             return byName;
 
@@ -88,6 +97,7 @@ public sealed class Language
         identifier = identifier.ToLowerInvariant();
         return Alpha2CodeMap.ContainsKey(identifier) ||
                Alpha3CodeMap.ContainsKey(identifier) ||
+               FindByAlternateAlpha3(identifier) is not null ||
                NameMap.ContainsKey(identifier);
     }
 

@@ -307,4 +307,85 @@ public class CountryQueryTests
 
         Assert.Throws<ArgumentNullException>(() => france.DistanceTo(null!));
     }
+
+    // ── Filter edge cases ───────────────────────────────────────────
+
+    [Fact]
+    public void InSubRegion_Should_BeCaseInsensitiveAndTrimmed()
+    {
+        Assert.Equal(Country.InSubRegion("Southern Asia").Count, Country.InSubRegion("  sOUTHERN asia  ").Count);
+    }
+
+    [Fact]
+    public void InSubRegion_Should_ReturnEmptyForUnknownOrBlankInput()
+    {
+        Assert.Empty(Country.InSubRegion("Middle Earth"));
+        Assert.Empty(Country.InSubRegion(""));
+        Assert.Empty(Country.InSubRegion("   "));
+    }
+
+    [Fact]
+    public void SpeakingLanguage_Should_AcceptAnAlpha3Code()
+    {
+        // The catalog uses ISO 639-2/B (bibliographic) codes: "fre" rather than "fra".
+        var byAlpha3 = Country.SpeakingLanguage("fre");
+
+        Assert.Contains(byAlpha3, c => c.Alpha2Code == "FR");
+        Assert.Equal(Country.SpeakingLanguage("French").Count, byAlpha3.Count);
+    }
+
+    [Fact]
+    public void SpeakingLanguage_Should_ReturnEmptyForBlankInput()
+    {
+        Assert.Empty(Country.SpeakingLanguage(""));
+        Assert.Empty(Country.SpeakingLanguage("   "));
+    }
+
+    [Fact]
+    public void WithCallingCode_Should_ReturnEmptyForAnUnassignedCode()
+    {
+        Assert.Empty(Country.WithCallingCode("+999"));
+    }
+
+    [Fact]
+    public void WithWeekendDay_Should_ExcludeCountriesThatWorkThatDay()
+    {
+        var restingOnSunday = Country.WithWeekendDay(DayOfWeek.Sunday);
+
+        Assert.Contains(restingOnSunday, c => c.Alpha2Code == "US");
+        Assert.DoesNotContain(restingOnSunday, c => c.Alpha2Code == "NP");
+        Assert.DoesNotContain(restingOnSunday, c => c.Alpha2Code == "SA");
+    }
+
+    [Fact]
+    public void WithWeekendDay_Should_ReturnEmptyForAUniversalWorkingDay()
+    {
+        Assert.Empty(Country.WithWeekendDay(DayOfWeek.Wednesday));
+    }
+
+    // ── Search edge cases ───────────────────────────────────────────
+
+    [Fact]
+    public void Search_Should_FindByNumericCode()
+    {
+        Assert.Equal("PK", Country.Search("586")[0].Alpha2Code);
+    }
+
+    [Fact]
+    public void Search_Should_FindByAlpha3Code()
+    {
+        Assert.Equal("DE", Country.Search("deu")[0].Alpha2Code);
+    }
+
+    [Fact]
+    public void Search_Should_ReturnExactlyOneResultWhenAskedForOne()
+    {
+        Assert.Single(Country.Search("a", maxResults: 1));
+    }
+
+    [Fact]
+    public void Search_Should_ThrowForNegativeMaxResults()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Country.Search("US", -1));
+    }
 }

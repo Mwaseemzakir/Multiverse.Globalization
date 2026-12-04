@@ -5,7 +5,7 @@ namespace Multiverse.Globalization.Currencies;
 /// <summary>
 /// Represents an ISO 4217 currency with its code, name, number, and symbol.
 /// </summary>
-public sealed class Currency
+public sealed partial class Currency
 {
     internal Currency(
         int number,

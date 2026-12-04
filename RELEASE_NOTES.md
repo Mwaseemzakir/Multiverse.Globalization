@@ -1,3 +1,63 @@
+## Islamic & Lunar Holidays, Regional Calendars, IBAN/VAT, Address Forms & Framework Packages
+
+### Islamic & Lunar Holidays
+- Eid al-Fitr, Eid al-Adha, Day of Arafah, Islamic New Year, Ashura, Mawlid, Isra and Mi'raj and
+  other Hijri-calendar holidays for 65 countries, computed with the Umm al-Qura calendar
+- Lunar New Year, Qingming, Dragon Boat, Mid-Autumn, Seollal, Chuseok, Buddha's Birthday and Tết
+  for China, Taiwan, Hong Kong, Macau, South Korea, Vietnam, Singapore, Malaysia, Indonesia,
+  Brunei and the Philippines
+- Movable-holiday coverage rises from 48 to 109 countries; business-day arithmetic now skips Eid
+  and Lunar New Year
+- `MovableHoliday.IsEstimated` and `HolidayOccurrence.IsEstimated` flag moon-sighting-dependent dates
+- `MovableHoliday.GetDates(int)` returns both occurrences when a holiday falls twice in a year
+- Public helpers `MovableHoliday.FromHijri`, `FromChineseLunar`, `FromKoreanLunar`, `ComputeQingming`
+- South Korea's Buddha's Birthday, previously always `null`, now resolves
+
+### Hindu & Buddhist Holidays
+- A dependency-free astronomical Hindu calendar: `HinduCalendar.GetTithi`, `GetMonths` (with
+  intercalary months), and `LunarPhases.NextNewMoon/NextFullMoon/GetElongation` (accurate to the minute)
+- India: Diwali, Holi, Dussehra, Buddha Purnima
+- Singapore and Malaysia: Deepavali (Tamil reckoning); Singapore Vesak Day
+- Sri Lanka: all 12–13 full moon Poya days, the day after Vesak, and Deepavali
+- Validated against published dates for 2015–2027 (Sri Lanka 2023–2027); published dates the rule
+  misses are pinned, and every rule is flagged `IsEstimated`
+
+### Regional Holidays
+- New `HolidayCalendar` type; `Country.HolidayCalendar` (national) and
+  `Country.GetHolidayCalendar("DE-BY")` (national + regional)
+- Regional data for all German states, Canadian provinces, and US state holidays
+- `HolidayOccurrence.SubdivisionCode` and `IsRegional`
+
+### Validation
+- IBAN: `Iban.Parse/TryParse/IsValid/Validate`, `IbanError`, print formatting, `IbanHelper` (87 countries),
+  `Country.IbanFormat`, `UsesIban`, `IsValidIban`
+- VAT numbers: `VatNumber.Parse/TryParse/IsValid`, `VatNumberHelper` (EU-27, XI, GB, CH, NO),
+  `Country.VatNumberFormat`, `IsValidVatNumber`
+- Address forms: `Country.AddressForm` with required fields, localized field labels, state options
+  and `Validate(...)`
+
+### Framework Integration
+- `Country`, `Currency`, `Language`: `TryParse`, `IParsable<T>` (.NET 7+), and `TypeConverter`
+- System.Text.Json converters (.NET 6+), opt-in via `JsonSerializerOptions.AddMultiverseConverters()`
+- New packages: `Multiverse.AspNetCore`, `Multiverse.FluentValidation`, `Multiverse.EntityFrameworkCore`
+  (tested in `Multiverse.Integrations.Tests`)
+
+### Data Corrections
+- United States: Juneteenth National Independence Day (June 19) added as a federal holiday from 2021
+- Australia and New Zealand: "Queen's Birthday" becomes "King's Birthday" from 2023; Western
+  Australia (late September, by proclamation) and Queensland (first Monday in October) now use
+  their own dates instead of the national June date
+- Switzerland: Ticino does not observe Good Friday, and Valais observes neither Good Friday,
+  Easter Monday, nor Whit Monday — new `HolidayCalendar.ExcludedNationalHolidays` and
+  `RegionalHolidayHelper.Exclusions` let a subdivision drop national holidays
+- Languages: lookups accept both ISO 639-2 forms for the 20 languages that have two codes
+  ("deu"/"ger", "fra"/"fre", "zho"/"chi"); new `Language.Alpha3BibliographicCode` and
+  `Alpha3TerminologyCode`
+
+### Fixes
+- A substitute day that crosses a year boundary (US New Year's Day 2028, observed Friday
+  December 31, 2027) is now reported by `IsHoliday`, `GetHolidaysOn`, and `GetHolidays(from, to)`
+
 ## Validation, Formatting, Business Days & Queries
 
 This release turns data the package already shipped into operations. Postal code patterns, phone

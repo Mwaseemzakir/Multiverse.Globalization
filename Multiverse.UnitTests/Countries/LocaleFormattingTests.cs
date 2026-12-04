@@ -169,4 +169,56 @@ public class LocaleFormattingTests
             }
         }
     }
+
+    // ── Address template ────────────────────────────────────────────
+
+    [Fact]
+    public void AddressFormat_Should_ExposeTheCountrysTemplate()
+    {
+        var us = Country.GetCountry("US").Locale!;
+
+        Assert.Contains("{street}", us.AddressFormat);
+        Assert.Contains("{city}", us.AddressFormat);
+        Assert.Contains("{postalCode}", us.AddressFormat);
+    }
+
+    [Fact]
+    public void FormatAddress_Should_UseTheFallbackTemplateWhenTheCountryHasNone()
+    {
+        var locale = new CountryLocale("dd/MM/yyyy", ".", ",", MeasurementSystem.Metric, DayOfWeek.Monday, "", "");
+
+        var address = locale.FormatAddress("1 Main St", "Springfield", "IL", "62701", "Freedonia");
+
+        Assert.Equal("1 Main St\nSpringfield IL 62701\nFreedonia", address);
+    }
+
+    [Fact]
+    public void FormatAddress_Should_UseTheFallbackTemplateWhenTheTemplateIsNull()
+    {
+        var locale = new CountryLocale("dd/MM/yyyy", ".", ",", MeasurementSystem.Metric, DayOfWeek.Monday, "", null!);
+
+        Assert.Equal("1 Main St\nSpringfield", locale.FormatAddress("1 Main St", "Springfield"));
+    }
+
+    [Fact]
+    public void FormatAddress_Should_NormaliseWindowsLineBreaksInTheTemplate()
+    {
+        var locale = new CountryLocale(
+            "dd/MM/yyyy", ".", ",", MeasurementSystem.Metric, DayOfWeek.Monday, "",
+            "{street}\r\n{postalCode} {city}");
+
+        Assert.Equal("Hauptstr. 1\n10115 Berlin", locale.FormatAddress("Hauptstr. 1", "Berlin", postalCode: "10115"));
+    }
+
+    // ── Description ─────────────────────────────────────────────────
+
+    [Fact]
+    public void ToString_Should_SummariseTheDateNumberAndMeasurementConventions()
+    {
+        var text = Country.GetCountry("US").Locale!.ToString();
+
+        Assert.Contains("MM/dd/yyyy", text);
+        Assert.Contains("'.'", text);
+        Assert.Contains(nameof(MeasurementSystem.USCustomary), text);
+    }
 }

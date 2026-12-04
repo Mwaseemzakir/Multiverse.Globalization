@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Authors>Muhammad Waseem</Authors>
+    <Version>2.1.0</Version>
+    <RepositoryUrl>https://github.com/Mwaseemzakir/Multiverse</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/Mwaseemzakir/Multiverse</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <Copyright>Muhammad Waseem - $([System.DateTime]::Now.Year)</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>logo.jpg</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageId>Multiverse.AspNetCore</PackageId>
+    <Title>Multiverse.AspNetCore</Title>
+    <RootNamespace>Multiverse.Globalization.AspNetCore</RootNamespace>
+    <Description>ASP.NET Core integration for Multiverse: DataAnnotations validation attributes for country, currency and language codes, postal codes, phone numbers, IBANs and VAT numbers, plus one-line JSON setup so Country, Currency and Language bind and serialise as ISO codes.</Description>
+    <PackageTags>aspnetcore;validation;dataannotations;country;currency;iso-3166;iso-4217;postal-code;phone-validation;iban;vat;minimal-api;multiverse</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\Multiverse\logo.jpg" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Multiverse\Multiverse.Globalization.csproj" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
