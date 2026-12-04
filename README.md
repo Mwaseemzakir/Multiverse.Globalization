@@ -5,8 +5,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Build](https://github.com/Mwaseemzakir/Multiverse.Globalization/actions/workflows/nuget-publish.yml/badge.svg)](https://github.com/Mwaseemzakir/Multiverse.Globalization/actions)
 [![Docs](https://img.shields.io/badge/docs-website-blue)](https://mwaseemzakir.github.io/Multiverse.Globalization/)
+[![Playground](https://img.shields.io/badge/playground-try%20it-purple)](https://mwaseemzakir.github.io/Multiverse.Globalization/playground/)
 
 **Documentation website:** <https://mwaseemzakir.github.io/Multiverse.Globalization/>, which has this guide plus a full API reference.
+
+**Playground:** <https://mwaseemzakir.github.io/Multiverse.Globalization/playground/> runs the package in your browser (Blazor WebAssembly). Explore countries, validate IBANs, VAT and phone numbers, browse holiday calendars, and [compile and run C#](https://mwaseemzakir.github.io/Multiverse.Globalization/playground/code) against the package with no install.
 
 **Multiverse** is a lightweight, zero-dependency .NET library that provides a comprehensive, standards-compliant dataset of **countries**, **currencies**, and **languages** from around the globe — making it an essential building block for internationalization (i18n) and localization (l10n) in any .NET application.
 

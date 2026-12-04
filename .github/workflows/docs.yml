@@ -1,6 +1,7 @@
 name: Documentation Website
 
-# Builds the DocFX site in docs/ and deploys it to GitHub Pages.
+# Builds the DocFX site in docs/ and the Blazor playground in samples/Multiverse.Playground,
+# and deploys them to GitHub Pages as one site: the docs at the root, the playground at /playground/.
 # Deploys from the production branch, the same branch that publishes the packages,
 # so the website always documents the released version. Pull requests only build it,
 # which catches broken links and doc-comment errors before merge.
@@ -41,6 +42,24 @@ jobs:
 
       - name: Build website
         run: dotnet docfx docs/docfx.json --warningsAsErrors
+
+      - name: Publish playground
+        run: dotnet publish samples/Multiverse.Playground/Multiverse.Playground.csproj --configuration Release --output playground
+
+      - name: Add playground to website
+        shell: bash
+        run: |
+          SITE=docs/_site
+          BASE="/${{ github.event.repository.name }}/playground/"
+          cp -r playground/wwwroot "$SITE/playground"
+          # The site is served from /<repository>/playground/, not from the domain root.
+          sed -i "s#<base href=\"/\" />#<base href=\"$BASE\" />#" "$SITE/playground/index.html"
+          grep -q "<base href=\"$BASE\" />" "$SITE/playground/index.html"
+          # GitHub Pages answers unknown paths with the root 404.html. The playground page boots for
+          # deep links such as /playground/countries/JP and shows "not found" for anything else.
+          cp "$SITE/playground/index.html" "$SITE/404.html"
+          # Let files and folders that start with an underscore (_framework) through.
+          touch "$SITE/.nojekyll"
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
