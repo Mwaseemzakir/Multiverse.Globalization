@@ -78,6 +78,7 @@
   - [Substitute Days](#substitute-days)
   - [Working-Day Arithmetic](#working-day-arithmetic)
   - [Islamic & Lunar Holidays](#islamic--lunar-holidays)
+  - [Hindu & Buddhist Holidays](#hindu--buddhist-holidays)
   - [Regional Holidays](#regional-holidays)
 - [Querying & Search](#querying--search)
   - [Filters](#filters)
@@ -107,7 +108,7 @@
 | **Currencies** | ISO 4217 (code, numeric) | 150+ world currencies with decimal places (minor units) and reverse country lookup |
 | **Languages** | ISO 639-1 & ISO 639-2 (alpha-2, alpha-3) | 475+ languages with native names, scripts & text direction (LTR/RTL) |
 | **Holidays** | Fixed-date public holidays | Explicit records for 213 country/area codes |
-| **Movable Holidays** | Easter-based, nth-weekday, Islamic (Hijri) & East Asian lunisolar holidays | Explicit rules for 109 country/area codes, including Eid al-Fitr, Eid al-Adha, Lunar New Year, Chuseok & Mid-Autumn |
+| **Movable Holidays** | Easter-based, nth-weekday, Islamic (Hijri), East Asian lunisolar & Hindu/Buddhist holidays | Explicit rules for 109 country/area codes, including Eid, Lunar New Year, Chuseok, Diwali, Holi, Vesak & Sri Lankan Poya days |
 | **Regional Holidays** | State/province holidays | German states, Canadian provinces, and the best-known US state holidays |
 | **Time Zones** | IANA Time Zone Database | IANA identifiers for all 250 compatibility records plus supplemental `XK`; date-aware rules use the host OS |
 | **Electrical Systems** | Plug types, voltage & frequency | Explicit records for 247 country/area codes |
@@ -1304,6 +1305,33 @@ MovableHoliday.FromChineseLunar(2027, 1, 1);  // 2027-02-06
 > announcement where a day matters. A holiday that falls twice in one Gregorian year (Eid al-Fitr
 > in 2000) is reported twice; `MovableHoliday.GetDates(year)` returns both.
 
+### Hindu & Buddhist Holidays
+
+.NET has no Hindu calendar, so Multiverse computes one from the positions of the Sun and Moon —
+still with no dependencies. Diwali, Holi, Dussehra and Buddha Purnima for India; Deepavali for
+Singapore, Malaysia and Sri Lanka; Vesak for Singapore; and every full moon Poya day in Sri Lanka.
+
+```csharp
+var india = Country.GetCountry("IN");
+india.GetHolidays(2025).Single(h => h.Name == "Diwali").Date;   // 2025-10-20
+india.IsWorkingDay(new DateTime(2025, 3, 14));                  // false — Holi
+
+var sriLanka = Country.GetCountry("LK");
+sriLanka.GetHolidays(2025).Count(h => h.Name.EndsWith("Poya Day")); // 13 — 12 Poyas + the day after Vesak
+
+// The calendar itself is public
+HinduCalendar.GetTithi(DateTime.UtcNow);         // 1–30
+HinduCalendar.GetMonths(2023);                   // ... Adhika Shravana, Shravana, ...
+LunarPhases.NextFullMoon(DateTime.UtcNow);       // to the minute
+```
+
+Each festival is the day its lunar day (tithi) is in effect at the moment tradition prescribes —
+Diwali at dusk, Buddha Purnima at sunrise, the Tamil Deepavali at dawn. Checked against
+published holiday lists for 2015–2027: Diwali, Buddha Purnima, Tamil Deepavali and Singapore Vesak
+match every year; the few published dates the rules miss (Holi 2022 and 2027, Dussehra 2026, six
+Sri Lankan Poyas) are pinned. All are flagged `IsEstimated` — later years are predictions, and
+Indian states often observe a festival a day apart. See [Data Sources](DATA_SOURCES.md#hindu-and-buddhist-holidays).
+
 ### Regional Holidays
 
 `GetHolidayCalendar` adds a subdivision's own holidays to the national calendar. The returned
@@ -1837,6 +1865,7 @@ dotnet test
 | `CountryQueryTests` | 39 | Region/currency/language/calling-code filters, ranked search, geographic queries |
 | `LunarHolidayTests` | 50+ | Hijri and lunisolar conversion against announced dates, double occurrences, country data |
 | `RegionalHolidayTests` | 15+ | Subdivision calendars, regional-only holidays, regional working-day arithmetic |
+| `HinduBuddhistHolidayTests` | 160+ | Moon phases to the minute, tithis, intercalary months, every published Indian/Singapore/Sri Lankan date |
 | `IbanTests` | 100+ | One SWIFT-registry example per country, error reasons, formatting |
 | `VatNumberTests` | 45+ | Every prefix's format, normalisation, Greece/Northern Ireland special cases |
 | `AddressFormTests` | 12 | Labels, required fields, state and postal-code validation |

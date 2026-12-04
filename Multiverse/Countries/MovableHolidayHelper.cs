@@ -560,6 +560,7 @@ public static partial class MovableHolidayHelper
         };
 
         AddLunarHolidays(d);
+        AddIndicHolidays(d);
         return d;
     }
 }

@@ -7,8 +7,8 @@ namespace Multiverse.Globalization.Countries;
 /// <see cref="MovableHoliday.IsEstimated"/>: the official date follows the sighting of the new
 /// moon and is often a day later in countries that sight locally. Where a country's holiday
 /// length is set each year by decree, only the days fixed in law or consistently granted are
-/// listed. Hindu, Thai, Burmese and Mongolian calendars, and Buddhist Vesak outside Korea and
-/// Hong Kong/Macau, are not modelled.
+/// listed. Hindu and Buddhist holidays computed from <see cref="HinduCalendar"/> are in
+/// <c>MovableHolidayHelper.Indic.cs</c>; Thai, Burmese and Mongolian calendars are not modelled.
 /// </para>
 /// </summary>
 public static partial class MovableHolidayHelper

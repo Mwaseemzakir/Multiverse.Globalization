@@ -112,11 +112,52 @@ Vietnam's calendar is reckoned on UTC+7, so its Tết entries are flagged estima
 
 Known limitations:
 
-- Hindu (Diwali, Holi), Thai, Burmese, Mongolian, and Theravada Buddhist (Vesak) calendars are not
-  modelled.
+- Thai, Burmese, Lao, Cambodian, and Mongolian calendars are not modelled (see below for the
+  Hindu calendar and Sri Lankan Poya days).
 - China's annually announced make-up working days (调休) are not represented.
 - Hong Kong's rule granting a fourth Lunar New Year day when one of the three falls on a Sunday is
   not modelled.
+
+## Hindu and Buddhist holidays
+
+There is no Hindu calendar in .NET, so Multiverse computes one: Sun and Moon positions after
+Meeus (*Astronomical Algorithms*, chapters 25 and 47 — full moons match published times to the
+minute), lunar days (tithis) of 12° of elongation, months named by the Sun's sidereal sign with
+the Lahiri ayanamsa, and intercalary (adhika) months where no solar ingress occurs.
+
+A festival is the day its tithi is in effect at the time tradition prescribes, at a reference
+location:
+
+| Holiday | Tithi | Rule | Place |
+|---|---|---|---|
+| Diwali (India) | Ashvin Amavasya | in effect at dusk (pradosh) | New Delhi |
+| Holi (India) | Phalguna Purnima + 1 day | the Holika bonfire evening after Bhadra | New Delhi |
+| Dussehra (India) | Ashvin Shukla Dashami | in effect in the afternoon (aparahna); Shravana nakshatra | New Delhi |
+| Buddha Purnima (India) | Vaishakha Purnima | in effect at sunrise | New Delhi |
+| Deepavali (Singapore, Malaysia, Sri Lanka) | Ashvin Krishna Chaturdashi | in effect at dawn (Tamil reckoning) | Chennai / Colombo |
+| Poya days (Sri Lanka) | every Purnima | the evening that holds the full moon | Colombo |
+| Vesak (Singapore) | 15th day of the 4th Chinese lunar month | — | — |
+
+Validation against published holiday lists (officeholidays.com — India and Singapore 2015–2027,
+Sri Lanka 2023–2027; the official CBSL and MOM sites refused automated access):
+
+| Holiday | Matched by rule | Pinned to the published date |
+|---|---|---|
+| Diwali, Buddha Purnima | 13 of 13 years each | — |
+| Holi | 11 of 13 | 2022, 2027 (both a day later in several states) |
+| Dussehra | 12 of 13 | 2026 (21 October in nine states) |
+| Tamil Deepavali | 18 of 18 | — |
+| Singapore Vesak | 13 of 13 | — |
+| Sri Lanka Poya | 55 of 61 | 6 dates, all one day later than computed |
+
+Sri Lanka's almanac is reckoned traditionally and can place a Poya up to a day from the
+astronomical rule; it also placed its extra (Adhi) Poya differently from the Indian intercalary
+month in 2023 and 2026, and those names are pinned. Every rule is flagged `IsEstimated`:
+published years are exact, later years are predictions.
+
+Indian states frequently observe these festivals on a neighbouring day; the dates here are the
+Central Government / most widely observed date. Nepal (Bikram Sambat), Bangladesh, Indonesia
+(Waisak) and Malaysia (Wesak) set their own dates and are not yet covered.
 
 ## Regional holidays
 

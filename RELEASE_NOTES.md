@@ -13,6 +13,15 @@
 - Public helpers `MovableHoliday.FromHijri`, `FromChineseLunar`, `FromKoreanLunar`, `ComputeQingming`
 - South Korea's Buddha's Birthday, previously always `null`, now resolves
 
+### Hindu & Buddhist Holidays
+- A dependency-free astronomical Hindu calendar: `HinduCalendar.GetTithi`, `GetMonths` (with
+  intercalary months), and `LunarPhases.NextNewMoon/NextFullMoon/GetElongation` (accurate to the minute)
+- India: Diwali, Holi, Dussehra, Buddha Purnima
+- Singapore and Malaysia: Deepavali (Tamil reckoning); Singapore Vesak Day
+- Sri Lanka: all 12–13 full moon Poya days, the day after Vesak, and Deepavali
+- Validated against published dates for 2015–2027 (Sri Lanka 2023–2027); published dates the rule
+  misses are pinned, and every rule is flagged `IsEstimated`
+
 ### Regional Holidays
 - New `HolidayCalendar` type; `Country.HolidayCalendar` (national) and
   `Country.GetHolidayCalendar("DE-BY")` (national + regional)
