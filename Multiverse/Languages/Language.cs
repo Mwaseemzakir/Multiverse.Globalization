@@ -82,7 +82,7 @@ public sealed partial class Language
             throw new ArgumentNullException(nameof(identifier));
 
         return GetLanguageOrDefault(identifier)
-            ?? throw new LanguageNotFoundException($"Language with identifier '{identifier}' was not found.");
+            ?? throw new LanguageNotFoundException($"Language with identifier '{InputText.ForMessage(identifier)}' was not found.");
     }
 
     /// <summary>

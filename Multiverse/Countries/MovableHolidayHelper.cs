@@ -17,7 +17,10 @@ public static partial class MovableHolidayHelper
     }
 
     /// <summary>All movable-holiday rules keyed by country alpha-2 code.</summary>
-    public static IReadOnlyDictionary<string, List<MovableHoliday>> All => _data;
+    public static IReadOnlyDictionary<string, IReadOnlyList<MovableHoliday>> All => _allView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<MovableHoliday>>> _allView =
+        new(() => ReadOnly.OfLists(_data));
 
     private static Dictionary<string, List<MovableHoliday>> InitializeData()
     {

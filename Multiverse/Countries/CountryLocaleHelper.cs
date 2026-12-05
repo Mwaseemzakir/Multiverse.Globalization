@@ -15,7 +15,10 @@ public static class CountryLocaleHelper
     }
 
     /// <summary>All country locale data keyed by country alpha-2 code.</summary>
-    public static IReadOnlyDictionary<string, CountryLocale> All => _data;
+    public static IReadOnlyDictionary<string, CountryLocale> All => _dataView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, CountryLocale>> _dataView =
+        new(() => ReadOnly.Dictionary(_data));
 
     private static Dictionary<string, CountryLocale> InitializeData()
     {

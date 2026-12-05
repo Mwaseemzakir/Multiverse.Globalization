@@ -28,22 +28,28 @@ public static class RegionalHolidayHelper
         };
 
     /// <summary>All regional holiday rules keyed by ISO 3166-2 subdivision code.</summary>
-    public static IReadOnlyDictionary<string, List<MovableHoliday>> All => _data;
+    public static IReadOnlyDictionary<string, IReadOnlyList<MovableHoliday>> All => _allView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<MovableHoliday>>> _allView =
+        new(() => ReadOnly.OfLists(_data));
 
     /// <summary>
     /// National holidays (by name) that a subdivision does not observe, keyed by ISO 3166-2
     /// code — e.g. "CH-VS" does not observe Good Friday, Easter Monday, or Whit Monday.
     /// </summary>
-    public static IReadOnlyDictionary<string, HashSet<string>> Exclusions => _exclusions;
+    public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> Exclusions => _exclusionsView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyCollection<string>>> _exclusionsView =
+        new(() => ReadOnly.OfSets(_exclusions));
 
     internal static IReadOnlyCollection<string> GetExclusionsForSubdivision(string subdivisionCode)
     {
         if (string.IsNullOrWhiteSpace(subdivisionCode))
             return [];
 
-        return _exclusions.TryGetValue(subdivisionCode.ToUpperInvariant(), out var set)
-            ? set
-            : new HashSet<string>();
+        return Exclusions.TryGetValue(subdivisionCode.ToUpperInvariant(), out var names)
+            ? names
+            : [];
     }
 
     /// <summary>

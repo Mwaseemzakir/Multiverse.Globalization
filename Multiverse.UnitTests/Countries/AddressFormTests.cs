@@ -30,8 +30,19 @@ public class AddressFormTests
         var errors = Country.GetCountry("US").AddressForm.Validate("1 Main St", "", "Atlantis", "ABCDE");
 
         Assert.Contains(errors, e => e.Field == AddressField.City);
-        Assert.Contains(errors, e => e.Field == AddressField.State && e.Message.Contains("Atlantis"));
+        Assert.Contains(errors, e => e.Field == AddressField.State && e.Message.Contains("state"));
         Assert.Contains(errors, e => e.Field == AddressField.PostalCode && e.Message.Contains("ZIP code"));
+    }
+
+    [Fact]
+    public void ValidationMessages_DoNotEchoTheInput()
+    {
+        const string payload = "<img src=x onerror=alert(1)>";
+
+        var errors = Country.GetCountry("US").AddressForm.Validate("1 Main St", "Austin", payload, payload);
+
+        Assert.Equal(2, errors.Count);
+        Assert.All(errors, e => Assert.DoesNotContain("<img", e.Message));
     }
 
     [Fact]

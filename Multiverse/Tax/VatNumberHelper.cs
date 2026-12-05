@@ -15,7 +15,10 @@ public static class VatNumberHelper
     };
 
     /// <summary>All VAT-number formats keyed by prefix ("DE", "EL", "XI", ...).</summary>
-    public static IReadOnlyDictionary<string, VatNumberFormat> All => _byPrefix;
+    public static IReadOnlyDictionary<string, VatNumberFormat> All => _byPrefixView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, VatNumberFormat>> _byPrefixView =
+        new(() => ReadOnly.Dictionary(_byPrefix));
 
     /// <summary>Returns the format for a VAT prefix such as "EL", or null if unknown.</summary>
     public static VatNumberFormat? GetFormatForPrefix(string? prefix)

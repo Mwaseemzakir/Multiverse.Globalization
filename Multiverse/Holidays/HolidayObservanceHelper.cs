@@ -26,7 +26,10 @@ public static class HolidayObservanceHelper
     /// Countries that shift weekend holidays, keyed by alpha-2 code.
     /// Countries absent from this map observe holidays on their calendar date.
     /// </summary>
-    public static IReadOnlyDictionary<string, HolidayObservanceRule> Rules => _data;
+    public static IReadOnlyDictionary<string, HolidayObservanceRule> Rules => _dataView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, HolidayObservanceRule>> _dataView =
+        new(() => ReadOnly.Dictionary(_data));
 
     private static Dictionary<string, HolidayObservanceRule> InitializeData()
     {

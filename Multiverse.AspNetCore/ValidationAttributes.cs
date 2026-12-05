@@ -88,7 +88,7 @@ public sealed class ValidCurrencyAttribute : ValidationAttribute
     public override bool IsValid(object? value) => value switch
     {
         null => true,
-        Currency => true,
+        Currency currency => currency.Code.Length == 3, // not the empty None sentinel
         string text when string.IsNullOrWhiteSpace(text) => true,
         string text => text.Trim().Length == 3 && Currency.GetCurrencyOrDefault(text.Trim()) is { } c
                        && string.Equals(c.Code, text.Trim(), StringComparison.OrdinalIgnoreCase),
@@ -112,7 +112,7 @@ public sealed class ValidLanguageAttribute : ValidationAttribute
     public override bool IsValid(object? value) => value switch
     {
         null => true,
-        Language => true,
+        Language language => language.Alpha3Code.Length > 0, // not the empty None sentinel
         string text when string.IsNullOrWhiteSpace(text) => true,
         string text => Language.GetLanguageOrDefault(text.Trim()) is { } l
                        && (string.Equals(l.Alpha2Code, text.Trim(), StringComparison.OrdinalIgnoreCase)
@@ -207,13 +207,19 @@ public sealed class ValidPostalCodeAttribute(string countryProperty)
         => country!.Locale is not { } locale || locale.IsValidPostalCode(value);
 }
 
-/// <summary>Validates a phone number against the numbering plan of the country in <c>CountryProperty</c>.</summary>
+/// <summary>
+/// Validates a phone number against the numbering plan of the country in <c>CountryProperty</c>.
+/// Countries with no numbering plan on record (Antarctica, Pitcairn, ...) get the generic
+/// <see cref="PhoneNumber.IsWellFormed"/> check rather than none at all.
+/// </summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
 public sealed class ValidPhoneNumberAttribute(string countryProperty)
     : CountryDependentValidationAttribute(countryProperty, "The {0} field is not a valid phone number for the selected country.")
 {
     private protected override bool IsValidFor(string value, Country? country)
-        => country!.PhoneFormat is null || country.IsValidPhoneNumber(value);
+        => country!.PhoneFormat is null
+            ? PhoneNumber.IsWellFormed(value) // no numbering plan on record: still refuse text and markup
+            : country.IsValidPhoneNumber(value);
 }
 
 /// <summary>

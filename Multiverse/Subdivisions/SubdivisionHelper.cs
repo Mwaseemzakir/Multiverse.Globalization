@@ -17,7 +17,10 @@ public static class SubdivisionHelper
     }
 
     /// <summary>All subdivision data keyed by country alpha-2 code.</summary>
-    public static IReadOnlyDictionary<string, List<Subdivision>> All => _data;
+    public static IReadOnlyDictionary<string, IReadOnlyList<Subdivision>> All => _allView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<Subdivision>>> _allView =
+        new(() => ReadOnly.OfLists(_data));
 
     private static Dictionary<string, List<Subdivision>> InitializeData()
     {

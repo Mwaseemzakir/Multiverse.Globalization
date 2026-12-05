@@ -308,8 +308,8 @@ public static partial class CountryHelper
                 country.SetExtendedData(ext.SubRegion, ext.Demonym, ext.TLD);
     }
 
-    private static readonly Lazy<List<Country>> _all = new(() =>
-        [.. _countryFields.Value.OrderBy(c => c.Name)]);
+    private static readonly Lazy<IReadOnlyList<Country>> _all = new(() =>
+        _countryFields.Value.OrderBy(c => c.Name).ToList().AsReadOnly());
 
     private static readonly Lazy<IReadOnlyList<Country>> _current = new(() =>
         _all.Value
@@ -327,28 +327,28 @@ public static partial class CountryHelper
 #if NET8_0_OR_GREATER
         _all.Value.ToFrozenDictionary(c => c.Alpha2Code.ToLowerInvariant()));
 #else
-        _all.Value.ToDictionary(c => c.Alpha2Code.ToLowerInvariant()));
+        ReadOnly.Dictionary(_all.Value.ToDictionary(c => c.Alpha2Code.ToLowerInvariant())));
 #endif
 
     private static readonly Lazy<IReadOnlyDictionary<string, Country>> _alpha3CodeMap = new(() =>
 #if NET8_0_OR_GREATER
         _all.Value.ToFrozenDictionary(c => c.Alpha3Code.ToLowerInvariant()));
 #else
-        _all.Value.ToDictionary(c => c.Alpha3Code.ToLowerInvariant()));
+        ReadOnly.Dictionary(_all.Value.ToDictionary(c => c.Alpha3Code.ToLowerInvariant())));
 #endif
 
     private static readonly Lazy<IReadOnlyDictionary<string, Country>> _nameMap = new(() =>
 #if NET8_0_OR_GREATER
         _all.Value.ToFrozenDictionary(c => c.Name.ToLowerInvariant()));
 #else
-        _all.Value.ToDictionary(c => c.Name.ToLowerInvariant()));
+        ReadOnly.Dictionary(_all.Value.ToDictionary(c => c.Name.ToLowerInvariant())));
 #endif
 
     private static readonly Lazy<IReadOnlyDictionary<string, Country>> _numericCodeMap = new(() =>
 #if NET8_0_OR_GREATER
         _all.Value.ToFrozenDictionary(c => c.NumericCode));
 #else
-        _all.Value.ToDictionary(c => c.NumericCode));
+        ReadOnly.Dictionary(_all.Value.ToDictionary(c => c.NumericCode)));
 #endif
 
     /// <summary>
@@ -392,7 +392,7 @@ public static partial class CountryHelper
     /// <see cref="Country.GetCountryOrDefault"/> and <see cref="Country.IsValid"/> after an exact
     /// code/name match fails.
     /// </summary>
-    public static readonly IReadOnlyDictionary<string, string> NameAliases = new Dictionary<string, string>
+    public static readonly IReadOnlyDictionary<string, string> NameAliases = ReadOnly.Dictionary(new Dictionary<string, string>
     {
         ["usa"] = "US",
         ["united states"] = "US",
@@ -428,5 +428,5 @@ public static partial class CountryHelper
         ["east timor"] = "TL",
         ["uae"] = "AE",
         ["cabo verde"] = "CV"
-    };
+    });
 }

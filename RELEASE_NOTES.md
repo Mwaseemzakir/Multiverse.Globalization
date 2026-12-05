@@ -1,3 +1,46 @@
+## 3.0.0: Security Hardening
+
+### Breaking changes
+- Helper catalogs are now read-only snapshots. `HolidayHelper.All`, `MovableHolidayHelper.All`,
+  `RegionalHolidayHelper.All`, `SubdivisionHelper.All`, `TimeZoneHelper.All` and
+  `EmergencyNumberHelper.All` expose `IReadOnlyList<T>` values instead of `List<T>`;
+  `RegionalHolidayHelper.Exclusions` exposes `IReadOnlyCollection<string>` instead of `HashSet<string>`;
+  `CountryTranslationHelper.All` exposes `IReadOnlyDictionary<string, string>` values. These were
+  shared by the whole process, so `HolidayHelper.All["US"].Clear()` used to remove US holidays for every caller.
+- Every other list or dictionary the library hands out (`Country.GetAll`, `OfficialLanguages`,
+  `BorderingCountries`, `WeekendDays`, `Translations`, `NameAliases`, the code maps, ...) can no
+  longer be cast back to an array, `List<T>` or `Dictionary<,>` and modified.
+- Phone numbers accept only digits, a leading "+", and spaces, hyphens, dots, slashes and
+  parentheses. Text or markup around the digits used to be stripped silently, so
+  `"<svg onload=...>(312) 555-1234"` validated as a US number.
+- `[ValidPhoneNumber]` and `IsPhoneNumberFor` no longer accept any text for countries without a
+  numbering plan on record (Antarctica, Pitcairn, ...); they apply the new `PhoneNumber.IsWellFormed` check.
+- Postal codes must be ASCII: `\d` in .NET also matches Arabic-Indic, Devanagari and full-width
+  digits, so "١٢٣٤٥" passed as a US ZIP code. VAT numbers must be ASCII too.
+- `AddressForm.Validate` messages no longer repeat the entered state or postal code; they are meant
+  to be shown in a page.
+- `Iban.Parse`, `VatNumber.Parse`, `ParsePhoneNumber` and the IBAN/VAT JSON converters no longer
+  put the input in their exception messages. Other lookups quote at most 40 characters of it,
+  with line breaks and control characters replaced.
+
+### Fixes
+- `Currency.TryParse("0")` (and route/query binding) no longer yields the empty `None` currency, and
+  `[ValidCurrency]` / `[ValidLanguage]` reject the `None` sentinels.
+- `CountryLocale.FormatAddress` fills each placeholder once: a value of `{country}` is no longer
+  expanded, and a line break inside a value can no longer add lines to the label.
+- `Country.Search` answers huge search terms immediately instead of spending seconds of CPU on them.
+- IBAN, VAT and postal-code input is length-capped before it is scanned.
+- `HolidayCalendar` keeps at most 16 years per calendar, so walking every year across every
+  subdivision can no longer exhaust memory; `IsHoliday` and the business-day methods use a
+  per-year set of days off.
+- `CountBusinessDays(..., DateTime.MaxValue)` no longer throws; `AddBusinessDays` with a count
+  beyond the calendar (including `int.MinValue`) fails at once with `ArgumentOutOfRangeException`.
+
+### Build
+- The publish workflow builds and tests in a job with no secrets and a read-only token; a separate
+  job that runs no repository code pushes the packages. Actions are pinned to commit SHAs and
+  checkout no longer leaves the token in `.git/config`.
+
 ## Islamic & Lunar Holidays, Regional Calendars, IBAN/VAT, Address Forms & Framework Packages
 
 ### Islamic & Lunar Holidays

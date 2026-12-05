@@ -1180,7 +1180,7 @@ public static class LanguageHelper
         }
     }
 
-    private static readonly Lazy<IReadOnlyList<Language>> _all = new(InitializeAll);
+    private static readonly Lazy<IReadOnlyList<Language>> _all = new(() => InitializeAll().AsReadOnly());
 
     /// <summary>Gets all languages.</summary>
     public static IReadOnlyList<Language> GetAll() => _all.Value;
@@ -1669,7 +1669,7 @@ public static class LanguageHelper
     }
 
     /// <summary>Gets a dictionary mapping ISO 639-2 alpha-3 codes to languages.</summary>
-    public static readonly IReadOnlyDictionary<string, Language> Alpha3CodeMap = new Dictionary<string, Language>
+    public static readonly IReadOnlyDictionary<string, Language> Alpha3CodeMap = ReadOnly.Dictionary(new Dictionary<string, Language>
     {
         { Afar.Alpha3Code.ToLowerInvariant(), Afar },
         { Abkhazian.Alpha3Code.ToLowerInvariant(), Abkhazian },
@@ -1845,10 +1845,10 @@ public static class LanguageHelper
         { Yoruba.Alpha3Code.ToLowerInvariant(), Yoruba },
         { Zhuang.Alpha3Code.ToLowerInvariant(), Zhuang },
         { Zulu.Alpha3Code.ToLowerInvariant(), Zulu }
-    };
+    });
 
     /// <summary>Gets a dictionary mapping ISO 639-1 alpha-2 codes to languages.</summary>
-    public static readonly IReadOnlyDictionary<string, Language> Alpha2CodeMap = new Dictionary<string, Language>
+    public static readonly IReadOnlyDictionary<string, Language> Alpha2CodeMap = ReadOnly.Dictionary(new Dictionary<string, Language>
     {
         { Afar.Alpha2Code.ToLowerInvariant(), Afar },
         { Abkhazian.Alpha2Code.ToLowerInvariant(), Abkhazian },
@@ -2023,10 +2023,10 @@ public static class LanguageHelper
         { Yoruba.Alpha2Code.ToLowerInvariant(), Yoruba },
         { Zhuang.Alpha2Code.ToLowerInvariant(), Zhuang },
         { Zulu.Alpha2Code.ToLowerInvariant(), Zulu }
-    };
+    });
 
     /// <summary>Gets a dictionary mapping language names to languages.</summary>
-    public static readonly IReadOnlyDictionary<string, Language> NameMap = new Dictionary<string, Language>
+    public static readonly IReadOnlyDictionary<string, Language> NameMap = ReadOnly.Dictionary(new Dictionary<string, Language>
     {
         { Afar.Name.ToLowerInvariant(), Afar },
         { Abkhazian.Name.ToLowerInvariant(), Abkhazian },
@@ -2202,5 +2202,5 @@ public static class LanguageHelper
         { Yoruba.Name.ToLowerInvariant(), Yoruba },
         { Zhuang.Name.ToLowerInvariant(), Zhuang },
         { Zulu.Name.ToLowerInvariant(), Zulu }
-    };
+    });
 }

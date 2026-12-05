@@ -109,16 +109,21 @@ public sealed class Iban : IEquatable<Iban>
     public static bool TryParse(string? input, out Iban? iban) => TryParseCore(input, out iban) == IbanError.None;
 
     /// <summary>Parses an IBAN. See <see cref="Validate"/> for accepted formats.</summary>
-    /// <exception cref="FormatException">The input is not a valid IBAN; the message names the reason.</exception>
+    /// <exception cref="FormatException">
+    /// The input is not a valid IBAN; the message names the reason but never repeats the input,
+    /// which is an account number and should not end up in logs.
+    /// </exception>
     public static Iban Parse(string input)
     {
         var error = TryParseCore(input, out var iban);
 
         if (error != IbanError.None)
-            throw new FormatException($"'{input}' is not a valid IBAN ({error}).");
+            throw new FormatException($"The value is not a valid IBAN ({error}).");
 
         return iban!;
     }
+
+    private const int MaxInputLength = 64;
 
     private static IbanError TryParseCore(string? input, out Iban? iban)
     {
@@ -126,6 +131,11 @@ public sealed class Iban : IEquatable<Iban>
 
         if (string.IsNullOrWhiteSpace(input))
             return IbanError.Empty;
+
+        // The longest IBAN is 34 characters; with print-format spaces and an "IBAN" label it
+        // still fits easily. Anything longer is rejected before it is copied or scanned.
+        if (input!.Length > MaxInputLength)
+            return IbanError.InvalidLength;
 
         var normalized = Normalize(input!);
 

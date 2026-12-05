@@ -44,7 +44,7 @@ public sealed partial class Country
         Region = region;
         Currency = currency;
         CodeStatus = codeStatus;
-        OfficialLanguages = officialLanguages;
+        OfficialLanguages = ReadOnly.List(officialLanguages);
     }
 
     /// <summary>Country name.</summary>
@@ -319,7 +319,7 @@ public sealed partial class Country
         Population = population;
         AreaInSquareKilometers = area;
         CapitalCoordinates = capitalCoordinates;
-        BorderingCountries = borderingCountries ?? [];
+        BorderingCountries = ReadOnly.List(borderingCountries ?? []);
         IsLandlocked = isLandlocked;
     }
 
@@ -339,7 +339,7 @@ public sealed partial class Country
 
     internal void SetAlternativeTlds(params string[] tlds)
     {
-        AlternativeTlds = tlds;
+        AlternativeTlds = ReadOnly.List(tlds);
     }
 
     /// <summary>Unicode flag emoji derived from the Alpha-2 code.</summary>
@@ -387,7 +387,7 @@ public sealed partial class Country
             throw new ArgumentNullException(nameof(identifier));
 
         return GetCountryOrDefault(identifier)
-               ?? throw new CountryNotFoundException($"Country with identifier '{identifier}' was not found.");
+               ?? throw new CountryNotFoundException($"Country with identifier '{InputText.ForMessage(identifier)}' was not found.");
     }
 
     /// <summary>

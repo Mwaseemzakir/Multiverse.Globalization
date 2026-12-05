@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Multiverse.Globalization.Countries;
 
 /// <summary>
@@ -11,7 +9,8 @@ public sealed partial class Country
     /// Attempts to parse a phone number written in any common form — E.164 ("+923001234567"),
     /// international with a dialling prefix ("00923001234567"), national with a trunk prefix
     /// ("03001234567"), or bare subscriber digits ("3001234567") — against this country's format.
-    /// Spaces, hyphens, dots, and parentheses are ignored.
+    /// Spaces, hyphens, dots, slashes, and parentheses are ignored; any other character — letters,
+    /// markup, a second "+" — makes the input invalid rather than being stripped.
     /// </summary>
     /// <param name="input">The phone number as entered by a user.</param>
     /// <param name="result">The parsed number, or null when parsing fails.</param>
@@ -20,14 +19,7 @@ public sealed partial class Country
     {
         result = null;
 
-        if (PhoneFormat is null || string.IsNullOrWhiteSpace(input))
-            return false;
-
-        var trimmed = input.Trim();
-        var hasPlus = trimmed.Length > 0 && trimmed[0] == '+';
-        var digits = KeepDigits(trimmed);
-
-        if (digits.Length == 0)
+        if (PhoneFormat is null || !PhoneNumber.TryExtractDigits(input, out var digits, out var hasPlus))
             return false;
 
         var callingDigits = CallingCode.TrimStart('+');
@@ -60,7 +52,7 @@ public sealed partial class Country
             throw new FormatException($"No phone format data is available for {Name} ({Alpha2Code}).");
 
         if (!TryParsePhoneNumber(input, out var result))
-            throw new FormatException($"'{input}' is not a valid phone number for {Name} ({Alpha2Code}).");
+            throw new FormatException($"The value is not a valid phone number for {Name} ({Alpha2Code}).");
 
         return result!;
     }
@@ -112,14 +104,4 @@ public sealed partial class Country
         return prefix.Length > 0 && value.StartsWith(prefix, StringComparison.Ordinal);
     }
 
-    private static string KeepDigits(string value)
-    {
-        var builder = new StringBuilder(value.Length);
-
-        foreach (var c in value)
-            if (c >= '0' && c <= '9')
-                builder.Append(c);
-
-        return builder.ToString();
-    }
 }

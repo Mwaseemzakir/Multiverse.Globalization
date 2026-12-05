@@ -13,6 +13,9 @@ public sealed class CountryLocale
     /// <summary>Guards against catastrophic backtracking in postal-code patterns.</summary>
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>Longer than any postal code in use; longer input is rejected before matching.</summary>
+    private const int MaxPostalCodeLength = 16;
+
     private const string FallbackAddressFormat = "{street}\n{city} {state} {postalCode}\n{country}";
 
     internal CountryLocale(
@@ -87,6 +90,12 @@ public sealed class CountryLocale
         if (trimmed.Length == 0)
             return false;
 
+        // Every postal system writes its codes in ASCII. The patterns use \d, which in .NET also
+        // matches Arabic-Indic, Devanagari, full-width and other digits, so without this check
+        // "١٢٣٤٥" would pass as a US ZIP code and be stored as one.
+        if (trimmed.Length > MaxPostalCodeLength || !InputText.IsAscii(trimmed))
+            return false;
+
         try
         {
             return PostalCodeRegex.IsMatch(trimmed);
@@ -157,20 +166,72 @@ public sealed class CountryLocale
     {
         var template = AddressFormat.Length > 0 ? AddressFormat : FallbackAddressFormat;
 
-        var rendered = template
-            .Replace("{street}", street ?? string.Empty)
-            .Replace("{city}", city ?? string.Empty)
-            .Replace("{state}", state ?? string.Empty)
-            .Replace("{postalCode}", postalCode ?? string.Empty)
-            .Replace("{country}", country ?? string.Empty);
-
-        var lines = rendered
+        // The template is split into lines before anything is substituted, and each placeholder is
+        // filled in one pass. Chained Replace calls would re-scan values already inserted, so a
+        // street of "{country}" would be swapped for the country, and a value containing a line
+        // break would add lines of its own to the label.
+        var lines = template
             .Replace("\r\n", "\n")
             .Split('\n')
-            .Select(CleanAddressLine)
+            .Select(line => CleanAddressLine(FillPlaceholders(line, street, city, state, postalCode, country)))
             .Where(line => line.Length > 0);
 
         return string.Join("\n", lines);
+    }
+
+    private static string FillPlaceholders(
+        string templateLine, string? street, string? city, string? state, string? postalCode, string? country)
+    {
+        var builder = new StringBuilder(templateLine.Length);
+        var i = 0;
+
+        while (i < templateLine.Length)
+        {
+            var close = templateLine[i] == '{' ? templateLine.IndexOf('}', i + 1) : -1;
+
+            if (close > i)
+            {
+                var token = templateLine.Substring(i + 1, close - i - 1);
+
+                if (token is "street" or "city" or "state" or "postalCode" or "country")
+                {
+                    AppendSingleLine(builder, token switch
+                    {
+                        "street" => street,
+                        "city" => city,
+                        "state" => state,
+                        "postalCode" => postalCode,
+                        _ => country
+                    });
+
+                    i = close + 1;
+                    continue;
+                }
+            }
+
+            builder.Append(templateLine[i]);
+            i++;
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>Appends a caller-supplied component with line breaks and control characters turned into spaces.</summary>
+    private static void AppendSingleLine(StringBuilder builder, string? value)
+    {
+        if (value is null)
+            return;
+
+        foreach (var c in value)
+        {
+            var category = char.GetUnicodeCategory(c);
+
+            builder.Append(char.IsControl(c) ||
+                           category == UnicodeCategory.LineSeparator ||
+                           category == UnicodeCategory.ParagraphSeparator
+                ? ' '
+                : c);
+        }
     }
 
     /// <summary>

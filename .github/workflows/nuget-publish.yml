@@ -5,43 +5,47 @@ on:
     branches:
       - production
 
-jobs:
-  build-and-publish:
-    runs-on: ubuntu-latest
+# Nothing gets write access by default; the publish job asks for what it needs.
+permissions:
+  contents: read
 
-    # packages: write lets GITHUB_TOKEN push to GitHub Packages.
-    permissions:
-      contents: read
-      packages: write
+jobs:
+  # Restores, builds, tests, and packs. Package restore and the build run third-party code
+  # (MSBuild targets, analyzers, test adapters), so this job holds no secrets and only a
+  # read-only token, and checkout does not leave that token behind in .git/config.
+  build:
+    runs-on: ubuntu-latest
 
     env:
       PROJECT_PATH: "Multiverse/Multiverse.Globalization.csproj"
-      PACKAGE_SOURCE: "https://api.nuget.org/v3/index.json"
-      GITHUB_PACKAGE_SOURCE: "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
 
     steps:
+      # Actions are pinned to full commit SHAs: a tag can be moved to different code, a SHA cannot.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 8.0
 
       - name: Generate version
-        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          BASE_VERSION=$(grep -oP '<Version>\K[^<]+' "${{ env.PROJECT_PATH }}")
+          BASE_VERSION=$(grep -oP '<Version>\K[^<]+' "$PROJECT_PATH")
           MAJOR_MINOR=$(echo "$BASE_VERSION" | cut -d. -f1,2)
-          PACKAGE_VERSION="${MAJOR_MINOR}.${{ github.run_number }}"
-          echo "PACKAGE_VERSION=${PACKAGE_VERSION}" >> $GITHUB_ENV
+          PACKAGE_VERSION="${MAJOR_MINOR}.${RUN_NUMBER}"
+          echo "PACKAGE_VERSION=${PACKAGE_VERSION}" >> "$GITHUB_ENV"
           echo "Package version: ${PACKAGE_VERSION}"
 
       - name: Stamp version into csproj
         run: |
-          sed -i "s|<Version>.*</Version>|<Version>${{ env.PACKAGE_VERSION }}</Version>|" "${{ env.PROJECT_PATH }}"
-          sed -i "s|<AssemblyVersion>.*</AssemblyVersion>|<AssemblyVersion>${{ env.PACKAGE_VERSION }}.0</AssemblyVersion>|" "${{ env.PROJECT_PATH }}"
-          sed -i "s|<FileVersion>.*</FileVersion>|<FileVersion>${{ env.PACKAGE_VERSION }}.0</FileVersion>|" "${{ env.PROJECT_PATH }}"
+          sed -i "s|<Version>.*</Version>|<Version>${PACKAGE_VERSION}</Version>|" "$PROJECT_PATH"
+          sed -i "s|<AssemblyVersion>.*</AssemblyVersion>|<AssemblyVersion>${PACKAGE_VERSION}.0</AssemblyVersion>|" "$PROJECT_PATH"
+          sed -i "s|<FileVersion>.*</FileVersion>|<FileVersion>${PACKAGE_VERSION}.0</FileVersion>|" "$PROJECT_PATH"
 
       - name: Restore dependencies
         run: dotnet restore
@@ -56,12 +60,53 @@ jobs:
       # Multiverse.FluentValidation, and Multiverse.EntityFrameworkCore add-ons — under one
       # shared version, so each add-on depends on the exact core version it was built with.
       - name: Pack packages
-        run: dotnet pack Multiverse.sln --configuration Release --no-build --output nupkgs /p:PackageVersion=${{ env.PACKAGE_VERSION }}
+        run: dotnet pack Multiverse.sln --configuration Release --no-build --output nupkgs "/p:PackageVersion=${PACKAGE_VERSION}"
 
+      - name: Upload packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nupkgs
+          path: nupkgs/*.nupkg
+          if-no-files-found: error
+          retention-days: 7
+
+  # Pushes the packages built above. It checks out and runs nothing from the repository, so
+  # the NuGet API key and the packages:write token are never in reach of build or test code.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+
+    # packages: write lets GITHUB_TOKEN push to GitHub Packages.
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      PACKAGE_SOURCE: "https://api.nuget.org/v3/index.json"
+      GITHUB_PACKAGE_SOURCE: "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+
+    steps:
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 8.0
+
+      - name: Download packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: nupkgs
+          path: nupkgs
+
+      # Secrets reach the commands through environment variables rather than being expanded
+      # into the script text.
       - name: Push NuGet packages
-        run: dotnet nuget push "nupkgs/*.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source "${{ env.PACKAGE_SOURCE }}" --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: dotnet nuget push "nupkgs/*.nupkg" --api-key "$NUGET_API_KEY" --source "$PACKAGE_SOURCE" --skip-duplicate
 
       # GitHub links each package to this repository through the RepositoryUrl in the .csproj
       # files, so that URL must match the repository name.
       - name: Push packages to GitHub Packages
-        run: dotnet nuget push "nupkgs/*.nupkg" --api-key ${{ secrets.GITHUB_TOKEN }} --source "${{ env.GITHUB_PACKAGE_SOURCE }}" --skip-duplicate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet nuget push "nupkgs/*.nupkg" --api-key "$GITHUB_TOKEN" --source "$GITHUB_PACKAGE_SOURCE" --skip-duplicate

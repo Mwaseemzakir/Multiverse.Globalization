@@ -15,7 +15,10 @@ public static class PhoneFormatHelper
     }
 
     /// <summary>All phone format data keyed by country alpha-2 code.</summary>
-    public static IReadOnlyDictionary<string, PhoneFormat> All => _data;
+    public static IReadOnlyDictionary<string, PhoneFormat> All => _dataView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, PhoneFormat>> _dataView =
+        new(() => ReadOnly.Dictionary(_data));
 
     private static Dictionary<string, PhoneFormat> InitializeData()
     {

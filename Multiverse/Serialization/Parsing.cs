@@ -28,7 +28,7 @@ namespace Multiverse.Globalization.Countries
         /// <summary>Finds a country by code, name, or alias; see <see cref="GetCountry"/>.</summary>
         /// <exception cref="FormatException">No country matches.</exception>
         public static Country Parse(string s, IFormatProvider? provider)
-            => TryParse(s, out var result) ? result : throw new FormatException($"'{s}' is not a known country.");
+            => TryParse(s, out var result) ? result : throw new FormatException($"'{InputText.ForMessage(s)}' is not a known country.");
 
         /// <inheritdoc cref="TryParse(string?, out Country?)"/>
         public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out Country result)
@@ -59,13 +59,18 @@ namespace Multiverse.Globalization.Currencies
                 ? GetCurrencyOrDefault(number)
                 : GetCurrencyOrDefault(s);
 
+            // Numeric code 0 maps to the None sentinel, which has no code; it is not a currency a
+            // caller can ask for.
+            if (ReferenceEquals(result, CurrencyHelper.None))
+                result = null;
+
             return result is not null;
         }
 
         /// <summary>Finds a currency by code or name.</summary>
         /// <exception cref="FormatException">No currency matches.</exception>
         public static Currency Parse(string s, IFormatProvider? provider)
-            => TryParse(s, out var result) ? result : throw new FormatException($"'{s}' is not a known currency.");
+            => TryParse(s, out var result) ? result : throw new FormatException($"'{InputText.ForMessage(s)}' is not a known currency.");
 
         /// <inheritdoc cref="TryParse(string?, out Currency?)"/>
         public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out Currency result)
@@ -91,7 +96,7 @@ namespace Multiverse.Globalization.Languages
         /// <summary>Finds a language by code or name.</summary>
         /// <exception cref="FormatException">No language matches.</exception>
         public static Language Parse(string s, IFormatProvider? provider)
-            => TryParse(s, out var result) ? result : throw new FormatException($"'{s}' is not a known language.");
+            => TryParse(s, out var result) ? result : throw new FormatException($"'{InputText.ForMessage(s)}' is not a known language.");
 
         /// <inheritdoc cref="TryParse(string?, out Language?)"/>
         public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out Language result)
@@ -135,7 +140,7 @@ namespace Multiverse.Globalization.Serialization
                 if (string.IsNullOrWhiteSpace(text))
                     return null;
 
-                return _parse(text.Trim()) ?? throw new FormatException($"'{text}' is not a known {typeof(T).Name.ToLowerInvariant()}.");
+                return _parse(text.Trim()) ?? throw new FormatException($"'{InputText.ForMessage(text)}' is not a known {typeof(T).Name.ToLowerInvariant()}.");
             }
 
             return base.ConvertFrom(context, culture, value);
