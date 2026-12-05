@@ -57,7 +57,7 @@ window.multiverse = (() => {
             try {
                 await Promise.race([
                     loadMonaco(),
-                    new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 15000))
+                    new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 25000))
                 ]);
             } catch {
                 return false;
