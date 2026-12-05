@@ -145,6 +145,11 @@ public sealed partial class Country
                 scored.Add((country, score));
         }
 
+        // Typo tolerance is a fallback: once the term matches a name, code, alias or capital
+        // as typed, near-misses are noise ("Tokyo" should not also suggest Togo).
+        if (scored.Any(x => x.Score < FirstTypoScore))
+            scored.RemoveAll(x => x.Score >= FirstTypoScore);
+
         return scored
             .OrderBy(x => x.Score)
             .ThenBy(x => x.Country.Name, StringComparer.OrdinalIgnoreCase)
@@ -179,16 +184,35 @@ public sealed partial class Country
         if (name.IndexOf(needle, StringComparison.Ordinal) >= 0)
             return 3;
 
+        // Capitals match from the start of a word only — "Lumpur" finds Malaysia, but "usa"
+        // must not find Israel and Zambia through jerUSAlem and lUSAka.
         if (country.Capital.Length > 0 &&
-            country.Capital.ToLowerInvariant().IndexOf(needle, StringComparison.Ordinal) >= 0)
+            StartsAnyWord(country.Capital.ToLowerInvariant(), needle))
             return 4;
 
         // Fall back to edit distance so a typo still lands on the right country.
         var distance = EditDistance(name, needle);
 
         return distance <= MaxSearchEditDistance
-            ? 5 + distance
+            ? FirstTypoScore + distance
             : int.MaxValue;
+    }
+
+    /// <summary>Scores at or above this come from edit distance rather than a match as typed.</summary>
+    private const int FirstTypoScore = 5;
+
+    /// <summary>Whether <paramref name="needle"/> begins any word of <paramref name="text"/>.</summary>
+    private static bool StartsAnyWord(string text, string needle)
+    {
+        for (var start = 0; start < text.Length; start++)
+        {
+            var atWordStart = start == 0 || !char.IsLetterOrDigit(text[start - 1]);
+
+            if (atWordStart && string.CompareOrdinal(text, start, needle, 0, needle.Length) == 0)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>

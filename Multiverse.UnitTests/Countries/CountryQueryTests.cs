@@ -145,6 +145,21 @@ public class CountryQueryTests
     }
 
     [Fact]
+    public void Search_Should_MatchCapitalsFromTheStartOfAWord()
+    {
+        // "usa" sits inside jerUSAlem and lUSAka; neither is a match.
+        Assert.Equal(new[] { "US" }, Country.Search("USA").Select(c => c.Alpha2Code));
+        Assert.Contains(Country.Search("Lumpur"), c => c.Alpha2Code == "MY");
+    }
+
+    [Fact]
+    public void Search_Should_DropTypoMatches_WhenTheTermMatchesAsTyped()
+    {
+        // "Tokyo" matches Japan's capital as typed, so Togo, two edits away, is left out.
+        Assert.Equal(new[] { "JP" }, Country.Search("Tokyo").Select(c => c.Alpha2Code));
+    }
+
+    [Fact]
     public void Search_Should_BeCaseInsensitive()
     {
         Assert.Equal(

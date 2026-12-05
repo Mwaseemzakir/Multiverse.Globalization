@@ -894,8 +894,8 @@ public static class HolidayHelper
 
             ["GB"] =
         [
+            // England and Wales. Northern Ireland and Scotland differ; see RegionalHolidayHelper.
             new("New Year's Day", 1, 1, HolidayType.Bank),
-            new("St. Patrick's Day", 3, 17, HolidayType.Bank),
             new("Christmas Day", 12, 25, HolidayType.Public),
             new("Boxing Day", 12, 26, HolidayType.Public),
         ],

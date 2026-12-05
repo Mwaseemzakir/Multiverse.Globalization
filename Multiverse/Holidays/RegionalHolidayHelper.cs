@@ -4,7 +4,8 @@ namespace Multiverse.Globalization.Holidays;
 /// Holidays observed in a single subdivision on top of the national calendar, and national
 /// holidays a subdivision does not observe, keyed by ISO 3166-2 code. Coverage: the 16 German
 /// states, Canadian provinces, the best-known US state holidays, Australia's state-specific
-/// King's Birthday, and the Swiss cantons that do not observe Good Friday or Easter/Whit Monday.
+/// King's Birthday, the Swiss cantons that do not observe Good Friday or Easter/Whit Monday, and
+/// the bank holidays of Scotland and Northern Ireland (the national UK calendar is England and Wales).
 /// <para>
 /// US state holidays are state-government closures; private employers are not obliged to
 /// observe them. Holidays observed only in some municipalities of a subdivision (Assumption
@@ -138,6 +139,20 @@ public static class RegionalHolidayHelper
         Add(d, ["US-CT", "US-IL", "US-NY"], Fixed("Lincoln's Birthday", 2, 12, HolidayType.Public));
 
         // ══════════════════════════════════════════════════════════════
+        //  United Kingdom — bank holidays outside England and Wales
+        // ══════════════════════════════════════════════════════════════
+
+        // The national GB calendar is England and Wales. Northern Ireland adds two days; Scotland
+        // adds 2 January and St Andrew's Day, has no Easter Monday, and takes its summer bank
+        // holiday on the first Monday of August instead of the last (excluded below).
+        // Source: https://www.gov.uk/bank-holidays
+        Add(d, ["GB-NIR"], Fixed("St. Patrick's Day", 3, 17, HolidayType.Bank));
+        Add(d, ["GB-NIR"], Fixed("Battle of the Boyne", 7, 12, HolidayType.Bank));
+        Add(d, ["GB-SCT"], Fixed("2nd January", 1, 2, HolidayType.Bank));
+        Add(d, ["GB-SCT"], FirstMondayOfAugust("Summer Bank Holiday", HolidayType.Bank));
+        Add(d, ["GB-SCT"], Fixed("St. Andrew's Day", 11, 30, HolidayType.Bank));
+
+        // ══════════════════════════════════════════════════════════════
         //  Australia — King's Birthday outside the June states
         // ══════════════════════════════════════════════════════════════
 
@@ -165,6 +180,10 @@ public static class RegionalHolidayHelper
             // Easter-cycle Mondays nor Good Friday.
             ["CH-TI"] = ["Good Friday"],
             ["CH-VS"] = ["Good Friday", "Easter Monday", "Whit Monday"],
+
+            // Scotland: no Easter Monday, and its own Summer Bank Holiday replaces the
+            // last-Monday-of-August one (added back above on the first Monday).
+            ["GB-SCT"] = ["Easter Monday", "Summer Bank Holiday"],
         };
 
         foreach (var key in e.Keys.ToList())
@@ -218,6 +237,6 @@ public static class RegionalHolidayHelper
         => new(name, HolidayType.Public,
             year => year >= fromYear ? MovableHoliday.NthWeekdayOfMonth(year, 2, DayOfWeek.Monday, 3) : null);
 
-    private static MovableHoliday FirstMondayOfAugust(string name)
-        => new(name, HolidayType.Public, year => MovableHoliday.NthWeekdayOfMonth(year, 8, DayOfWeek.Monday, 1));
+    private static MovableHoliday FirstMondayOfAugust(string name, HolidayType type = HolidayType.Public)
+        => new(name, type, year => MovableHoliday.NthWeekdayOfMonth(year, 8, DayOfWeek.Monday, 1));
 }

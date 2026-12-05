@@ -156,4 +156,64 @@ public class RegionalHolidayTests
         Assert.Empty(calendar.RegionalHolidays);
         Assert.DoesNotContain(calendar.GetHolidays(2025), h => h.IsRegional);
     }
+
+    // ── United Kingdom (dates from https://www.gov.uk/bank-holidays) ──
+
+    private static DateTime[] ObservedDates(HolidayCalendar calendar, int year) =>
+        calendar.GetHolidays(year).Where(h => h.Type != HolidayType.Observance).Select(h => h.ObservedDate).ToArray();
+
+    [Fact]
+    public void UnitedKingdom_NationalCalendar_IsEnglandAndWales2025()
+    {
+        var expected = new[]
+        {
+            new DateTime(2025, 1, 1), new DateTime(2025, 4, 18), new DateTime(2025, 4, 21), new DateTime(2025, 5, 5),
+            new DateTime(2025, 5, 26), new DateTime(2025, 8, 25), new DateTime(2025, 12, 25), new DateTime(2025, 12, 26),
+        };
+
+        Assert.Equal(expected, ObservedDates(Country.GetCountry("GB").HolidayCalendar, 2025));
+        Assert.DoesNotContain(Country.GetCountry("GB").GetHolidays(2025), h => h.Name.Contains("Patrick"));
+    }
+
+    [Fact]
+    public void NorthernIreland_AddsStPatricksDayAndTheBoyne2025()
+    {
+        var expected = new[]
+        {
+            new DateTime(2025, 1, 1), new DateTime(2025, 3, 17), new DateTime(2025, 4, 18), new DateTime(2025, 4, 21),
+            new DateTime(2025, 5, 5), new DateTime(2025, 5, 26),
+            new DateTime(2025, 7, 14), // Battle of the Boyne: 12 July is a Saturday
+            new DateTime(2025, 8, 25), new DateTime(2025, 12, 25), new DateTime(2025, 12, 26),
+        };
+
+        Assert.Equal(expected, ObservedDates(Country.GetCountry("GB").GetHolidayCalendar("GB-NIR"), 2025));
+    }
+
+    [Fact]
+    public void Scotland_HasItsOwnBankHolidays2025()
+    {
+        var expected = new[]
+        {
+            new DateTime(2025, 1, 1), new DateTime(2025, 1, 2), new DateTime(2025, 4, 18), new DateTime(2025, 5, 5),
+            new DateTime(2025, 5, 26),
+            new DateTime(2025, 8, 4),  // first Monday of August, not the last
+            new DateTime(2025, 12, 1), // St Andrew's Day: 30 November is a Sunday
+            new DateTime(2025, 12, 25), new DateTime(2025, 12, 26),
+        };
+
+        var scotland = Country.GetCountry("GB").GetHolidayCalendar("SCT");
+
+        Assert.Equal(expected, ObservedDates(scotland, 2025));
+        Assert.Contains("Easter Monday", scotland.ExcludedNationalHolidays);
+    }
+
+    [Fact]
+    public void Scotland_NewYearOnASaturday_SubstitutesBothDays()
+    {
+        // 2022: 1 January was a Saturday and 2 January a Sunday, so the days off were 3 and 4 January.
+        var holidays = Country.GetCountry("GB").GetHolidayCalendar("GB-SCT").GetHolidays(2022);
+
+        Assert.Equal(new DateTime(2022, 1, 3), holidays.Single(h => h.Name == "New Year's Day").ObservedDate);
+        Assert.Equal(new DateTime(2022, 1, 4), holidays.Single(h => h.Name == "2nd January").ObservedDate);
+    }
 }
