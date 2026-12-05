@@ -47,6 +47,10 @@
 - Australia and New Zealand: "Queen's Birthday" becomes "King's Birthday" from 2023; Western
   Australia (late September, by proclamation) and Queensland (first Monday in October) now use
   their own dates instead of the national June date
+- United Kingdom: the national calendar is now England and Wales, so St. Patrick's Day is no longer
+  a UK-wide holiday. `GetHolidayCalendar("GB-NIR")` adds St. Patrick's Day and the Battle of the
+  Boyne; `GetHolidayCalendar("GB-SCT")` adds 2 January and St. Andrew's Day, drops Easter Monday,
+  and moves the Summer Bank Holiday to the first Monday of August
 - Switzerland: Ticino does not observe Good Friday, and Valais observes neither Good Friday,
   Easter Monday, nor Whit Monday — new `HolidayCalendar.ExcludedNationalHolidays` and
   `RegionalHolidayHelper.Exclusions` let a subdivision drop national holidays
@@ -57,6 +61,9 @@
 ### Fixes
 - A substitute day that crosses a year boundary (US New Year's Day 2028, observed Friday
   December 31, 2027) is now reported by `IsHoliday`, `GetHolidaysOn`, and `GetHolidays(from, to)`
+- `Country.Search` matches capitals only from the start of a word ("USA" no longer returns Israel
+  and Zambia through Jerusalem and Lusaka), and returns typo matches only when nothing matches as
+  typed ("Tokyo" no longer suggests Togo)
 
 ## Validation, Formatting, Business Days & Queries
 

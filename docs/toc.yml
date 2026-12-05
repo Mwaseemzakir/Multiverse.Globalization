@@ -2,6 +2,8 @@
   href: guide/
 - name: API reference
   href: api/
+- name: Playground
+  href: https://mwaseemzakir.github.io/Multiverse.Globalization/playground/
 - name: Release notes
   href: ../RELEASE_NOTES.md
 - name: GitHub

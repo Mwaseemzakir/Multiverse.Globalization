@@ -1,0 +1,102 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!--
+    The interactive Multiverse site: explorers, validators and a C# playground that compiles and
+    runs code against the package in the browser. Published by .github/workflows/docs.yml to
+    /playground/ beside the DocFX site.
+
+    Not part of Multiverse.sln on purpose: the NuGet workflow builds the solution with the
+    .NET 8 SDK, and this project needs .NET 10.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Multiverse.Playground</RootNamespace>
+    <!-- Roslyn and the playground's run loop emit trim warnings we deliberately accept. -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.15" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Multiverse\Multiverse.Globalization.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\Multiverse\logo.jpg" Link="wwwroot\logo.jpg" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+  <!--
+    Code typed into the playground can call any public member, so neither the package nor the
+    framework assemblies it is most often used with may lose members to trimming. CoreLib is the
+    costly one (about +530 KB brotli), but trimmed it breaks everyday code such as aligned
+    interpolation ($"{x,-10}"). Roslyn is kept whole because it reflects over itself, and it is
+    lazy-loaded so only the Run C# page pays for it.
+  -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Multiverse.Globalization" />
+    <TrimmerRootAssembly Include="System.Private.CoreLib" />
+    <TrimmerRootAssembly Include="System.Linq" />
+    <TrimmerRootAssembly Include="System.Collections" />
+    <TrimmerRootAssembly Include="System.Console" />
+    <TrimmerRootAssembly Include="System.Text.RegularExpressions" />
+    <TrimmerRootAssembly Include="Microsoft.CodeAnalysis" />
+    <TrimmerRootAssembly Include="Microsoft.CodeAnalysis.CSharp" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.CSharp.wasm" />
+    <!-- Only Roslyn uses these, so they wait for the Run C# page too. -->
+    <BlazorWebAssemblyLazyLoad Include="System.Reflection.Metadata.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="System.Text.Encoding.CodePages.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="System.Private.Xml.wasm" />
+  </ItemGroup>
+
+  <!--
+    Reference assemblies for compiling playground code. Roslyn needs metadata, which the
+    runtime's own (webcil) assemblies do not expose, so the build stages the targeting-pack
+    reference assemblies and the Multiverse assembly under wwwroot/refs as .bin files
+    (some networks block .dll downloads) and lists them in refs/index.txt.
+  -->
+  <ItemGroup>
+    <PlaygroundFrameworkReference Include="netstandard;System.Runtime;System.Collections;System.Collections.Concurrent;System.Collections.Immutable;System.ComponentModel;System.ComponentModel.Primitives;System.ComponentModel.TypeConverter;System.Console;System.Globalization;System.Linq;System.Memory;System.ObjectModel;System.Runtime.Extensions;System.Runtime.InteropServices;System.Text.Json;System.Text.RegularExpressions;System.Threading;System.Threading.Tasks" />
+    <StaticWebAssetContentTypeMapping Include="application/octet-stream" Cache="no-cache" Pattern="*.bin" Priority="1" />
+  </ItemGroup>
+
+  <Target Name="StagePlaygroundReferences"
+          BeforeTargets="ResolveProjectStaticWebAssets"
+          DependsOnTargets="ResolveReferences">
+    <PropertyGroup>
+      <_PlaygroundRefsDir>$(MSBuildProjectDirectory)\wwwroot\refs\</_PlaygroundRefsDir>
+      <_PlaygroundRefNames>;@(PlaygroundFrameworkReference);</_PlaygroundRefNames>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_PlaygroundRefSource Include="@(Reference)"
+                            Condition="'%(Reference.FrameworkReferenceName)' == 'Microsoft.NETCore.App' and $(_PlaygroundRefNames.Contains(';%(Reference.Filename);'))" />
+      <_PlaygroundRefSource Include="@(ReferencePath)" Condition="'%(Filename)' == 'Multiverse.Globalization'" />
+      <_PlaygroundRefFile Include="@(_PlaygroundRefSource->'$(_PlaygroundRefsDir)%(Filename).bin')" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(_PlaygroundRefSource)"
+          DestinationFiles="@(_PlaygroundRefFile)"
+          SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(_PlaygroundRefsDir)index.txt"
+                      Lines="@(_PlaygroundRefSource->'%(Filename).bin')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <!-- Files written during the build are not in the evaluation-time wwwroot glob the first time. -->
+    <ItemGroup>
+      <Content Remove="wwwroot\refs\**" />
+      <Content Include="wwwroot\refs\**" />
+    </ItemGroup>
+  </Target>
+
+</Project>

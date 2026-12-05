@@ -11,7 +11,12 @@ time zones and more. It has no dependencies and supports .NET Framework 4.6.2 th
 dotnet add package Multiverse
 ```
 
-[Read the guide](../README.md) · [Browse the API](api/Multiverse.Globalization.yml) · [Release notes](../RELEASE_NOTES.md)
+[Read the guide](../README.md) · [Browse the API](api/Multiverse.Globalization.yml) · [Try the playground](https://mwaseemzakir.github.io/Multiverse.Globalization/playground/) · [Release notes](../RELEASE_NOTES.md)
+
+> [!TIP]
+> **Try it without installing anything.** The [playground](https://mwaseemzakir.github.io/Multiverse.Globalization/playground/)
+> runs the package in your browser with Blazor WebAssembly. Explore every country, validate IBANs and phone numbers,
+> browse holiday calendars, or [write and run C#](https://mwaseemzakir.github.io/Multiverse.Globalization/playground/code) against it.
 
 ## One lookup, everything about a country
 

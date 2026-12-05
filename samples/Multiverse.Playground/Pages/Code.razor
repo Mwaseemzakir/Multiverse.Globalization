@@ -1,0 +1,289 @@
+@page "/code"
+@implements IAsyncDisposable
+@inject CodeRunner Runner
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>Run C# · Multiverse playground</PageTitle>
+
+<div class="page-head">
+    <h1>Run C# against Multiverse</h1>
+    <p class="lede">
+        A real C# compiler (Roslyn) running in your browser, referencing the real package.
+        Write top-level statements, press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>, and the output appears below. Nothing is sent to a server.
+    </p>
+</div>
+
+<div class="ide">
+    <div class="ide-bar">
+        <label class="field inline">
+            <span>Sample</span>
+            <select value="@sampleId" @onchange="OnSampleChanged">
+                @if (sampleId == CustomId)
+                {
+                    <option value="@CustomId">Your code</option>
+                }
+                @foreach (var s in Samples.All)
+                {
+                    <option value="@s.Id">@s.Title</option>
+                }
+            </select>
+        </label>
+        <span class="spacer"></span>
+        <button class="ghost" @onclick="Share" title="Copy a link that opens this code">@shareLabel</button>
+        <button class="primary" @onclick="Run" disabled="@running">
+            @(running ? (Runner.IsReady ? "Running…" : "Loading compiler…") : "Run")
+            <kbd class="hint">Ctrl+Enter</kbd>
+        </button>
+    </div>
+
+    <div class="ide-body">
+        @if (useTextarea)
+        {
+            <textarea class="code-input" @ref="textarea" @bind="code" @bind:event="oninput"
+                      spellcheck="false" aria-label="C# code"></textarea>
+        }
+        else
+        {
+            <div class="code-host" @ref="editorHost" aria-label="C# code editor">
+                @if (!editorReady)
+                {
+                    <p class="muted pad">Loading editor…</p>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="ide-output" aria-live="polite">
+        <div class="ide-output-head">
+            <strong>Output</strong>
+            @if (result is not null)
+            {
+                <span class="muted">
+                    @if (result.Compiled)
+                    {
+                        <text>compiled in @Ms(result.CompileTime), ran in @Ms(result.RunTime)</text>
+                    }
+                    else
+                    {
+                        <text>did not compile (@Ms(result.CompileTime))</text>
+                    }
+                </span>
+            }
+            else if (!Runner.IsReady && !running)
+            {
+                <span class="muted">The compiler (about 5 MB) downloads on your first run.</span>
+            }
+        </div>
+
+        @if (loadError is not null)
+        {
+            <div class="callout bad">Could not load the compiler: @loadError</div>
+        }
+
+        @if (result is not null)
+        {
+            @if (result.Diagnostics.Count > 0)
+            {
+                <ul class="diagnostics">
+                    @foreach (var d in result.Diagnostics)
+                    {
+                        <li class="@(d.IsError ? "error" : "warning")">
+                            <button class="link" @onclick="() => Reveal(d)">(@d.Line,@d.Column)</button>
+                            <span class="diag-id">@d.Id</span> @d.Message
+                        </li>
+                    }
+                </ul>
+            }
+            @if (result.Compiled)
+            {
+                <pre class="console">@(result.Output.Length == 0 && result.Exception is null ? "(no output)" : result.Output)@if (result.Exception is not null){<span class="exception">@result.Exception</span>}</pre>
+            }
+        }
+        else if (!running)
+        {
+            <pre class="console muted">Press Run to compile and execute.</pre>
+        }
+    </div>
+</div>
+
+<section class="notes">
+    <h2>How this works</h2>
+    <ul>
+        <li>Your code is compiled by Roslyn into an assembly in memory, loaded into the same .NET runtime as this page, and run. <code>Console.WriteLine</code> output is captured.</li>
+        <li>Usings for <code>System</code>, LINQ and every <code>Multiverse.Globalization.*</code> namespace are added for you. You can also declare classes, records and methods after your top-level statements.</li>
+        <li>WebAssembly runs on one thread, so an endless loop will freeze the tab. Reload the page if that happens.</li>
+        <li>Share copies a link with your code in its <code>#fragment</code>. The fragment stays in the browser and is never sent to a server.</li>
+    </ul>
+</section>
+
+@code {
+    private const string CustomId = "custom";
+
+    private string code = Samples.Default.Code;
+    private string sampleId = Samples.Default.Id;
+    private bool useTextarea;
+    private bool editorReady;
+    private bool running;
+    private string? loadError;
+    private string shareLabel = "Copy share link";
+    private RunResult? result;
+
+    private ElementReference editorHost;
+    private ElementReference textarea;
+    private DotNetObjectReference<Code>? selfRef;
+
+    protected override void OnInitialized()
+    {
+        LoadFromFragment(Nav.Uri);
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private bool LoadFromFragment(string uri)
+    {
+        if (!SnippetLink.TryDecode(new Uri(uri).Fragment, out var shared) || shared == code)
+            return false;
+
+        code = shared;
+        sampleId = Samples.All.FirstOrDefault(s => s.Code == shared)?.Id ?? CustomId;
+        result = null;
+        return true;
+    }
+
+    // A share link opened while this page is showing changes only the fragment, so the page is not recreated.
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (!LoadFromFragment(e.Location))
+            return;
+
+        await InvokeAsync(async () =>
+        {
+            if (editorReady)
+                await JS.InvokeVoidAsync("multiverse.setValue", code);
+            StateHasChanged();
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        selfRef = DotNetObjectReference.Create(this);
+
+        // Start fetching the compiler while the user reads the code.
+        _ = Runner.EnsureReadyAsync().ContinueWith(t =>
+        {
+            if (t.IsFaulted)
+            {
+                loadError = t.Exception?.GetBaseException().Message;
+                _ = InvokeAsync(StateHasChanged);
+            }
+        }, TaskScheduler.Default);
+
+        editorReady = await JS.InvokeAsync<bool>("multiverse.createEditor", editorHost, code, selfRef);
+        if (!editorReady)
+        {
+            useTextarea = true;
+            StateHasChanged();
+            await Task.Yield();
+            await JS.InvokeVoidAsync("multiverse.wireTextarea", textarea, selfRef);
+        }
+        else
+        {
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public Task RunFromEditor() => InvokeAsync(Run);
+
+    private async Task Run()
+    {
+        if (running)
+            return;
+
+        running = true;
+        loadError = null;
+        StateHasChanged();
+        // Let the browser paint "Running…" before the compiler occupies the thread.
+        await Task.Delay(16);
+
+        try
+        {
+            await SyncFromEditor();
+            result = await Runner.RunAsync(code);
+            if (editorReady)
+                await JS.InvokeVoidAsync("multiverse.setMarkers", result.Diagnostics.Where(d => d.Line > 0));
+        }
+        catch (Exception ex)
+        {
+            loadError = ex.Message;
+        }
+        finally
+        {
+            running = false;
+        }
+    }
+
+    private async Task OnSampleChanged(ChangeEventArgs e)
+    {
+        var sample = Samples.All.FirstOrDefault(s => s.Id == e.Value?.ToString());
+        if (sample is null)
+            return;
+
+        sampleId = sample.Id;
+        code = sample.Code;
+        result = null;
+        if (editorReady)
+            await JS.InvokeVoidAsync("multiverse.setValue", code);
+        await JS.InvokeVoidAsync("multiverse.replaceHash", "");
+    }
+
+    private async Task Share()
+    {
+        await SyncFromEditor();
+        var hash = SnippetLink.Encode(code);
+        await JS.InvokeVoidAsync("multiverse.replaceHash", hash);
+        var link = Nav.ToAbsoluteUri("code").ToString() + "#" + hash;
+        shareLabel = await JS.InvokeAsync<bool>("multiverse.copy", link) ? "Link copied ✓" : "Copy from the address bar";
+        StateHasChanged();
+        await Task.Delay(2500);
+        shareLabel = "Copy share link";
+    }
+
+    private async Task SyncFromEditor()
+    {
+        if (!editorReady)
+            return;
+
+        var value = await JS.InvokeAsync<string?>("multiverse.getValue");
+        if (value is null)
+            return;
+
+        if (value != code && sampleId != CustomId && Samples.All.First(s => s.Id == sampleId).Code != value)
+            sampleId = CustomId;
+        code = value;
+    }
+
+    private async Task Reveal(CodeDiagnostic d)
+    {
+        if (editorReady)
+            await JS.InvokeVoidAsync("multiverse.revealLine", d.Line, d.Column);
+    }
+
+    private static string Ms(TimeSpan t) => $"{t.TotalMilliseconds:N0} ms";
+
+    public async ValueTask DisposeAsync()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        try
+        {
+            await JS.InvokeVoidAsync("multiverse.disposeEditor");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        selfRef?.Dispose();
+    }
+}

@@ -1,0 +1,394 @@
+@page "/countries/{Code}"
+
+@if (country is null)
+{
+    <PageTitle>Not found · Multiverse playground</PageTitle>
+    <div class="page-head">
+        <h1>No country matches “@Code”</h1>
+        <p class="lede"><code>Country.GetCountryOrDefault("@Code")</code> returned null. <a href="countries">Back to the explorer</a>.</p>
+    </div>
+    return;
+}
+
+<PageTitle>@country.Name · Multiverse playground</PageTitle>
+
+<nav class="crumbs"><a href="countries">Countries</a> / @country.Name</nav>
+
+<header class="country-head">
+    <span class="flag-xl" aria-hidden="true">@country.Flag</span>
+    <div>
+        <h1>@country.Name</h1>
+        <p class="lede">
+            @(string.Join(", ", new[] { country.SubRegion, country.Region }.Where(s => s.Length > 0)))
+            @if (country.Capital.Length > 0)
+            {
+                <text> · capital @country.Capital</text>
+            }
+        </p>
+        <div class="badges">
+            <span class="badge mono">@country.Alpha2Code</span>
+            <span class="badge mono">@country.Alpha3Code</span>
+            <span class="badge mono">@country.NumericCode</span>
+            @if (!country.IsCurrent)
+            {
+                <span class="badge warn">Former code</span>
+            }
+            @if (country.IsUnMember)
+            {
+                <span class="badge">UN member</span>
+            }
+            @if (country.IsLandlocked)
+            {
+                <span class="badge">Landlocked</span>
+            }
+            @if (country.UsesIban)
+            {
+                <span class="badge">IBAN</span>
+            }
+        </div>
+    </div>
+</header>
+
+<div class="sections">
+
+    <section class="panel">
+        <h2>At a glance</h2>
+        <dl class="facts">
+            <dt>Population</dt><dd>@(country.Population > 0 ? Catalog.Number(country.Population) : "—")</dd>
+            <dt>Area</dt><dd>@(country.AreaInSquareKilometers > 0 ? Catalog.Number(country.AreaInSquareKilometers) + " km²" : "—")</dd>
+            @if (country.Population > 0 && country.AreaInSquareKilometers > 0)
+            {
+                <dt>Density</dt><dd>@((country.Population / country.AreaInSquareKilometers).ToString("N1", CultureInfo.InvariantCulture)) per km²</dd>
+            }
+            <dt>Demonym</dt><dd>@Or(country.Demonym)</dd>
+            <dt>Capital</dt>
+            <dd>
+                @Or(country.Capital)
+                @if (country.CapitalCoordinates is { } at)
+                {
+                    <span class="muted"> (@at)</span>
+                }
+            </dd>
+            @if (country.IndependenceDate is { } independence)
+            {
+                <dt>Independence</dt><dd>@Catalog.Date(independence)</dd>
+            }
+            <dt>Internet</dt><dd class="mono">@string.Join(" ", new[] { country.TLD }.Concat(country.AlternativeTlds).Where(t => t.Length > 0))</dd>
+            <dt>Driving</dt><dd>On the @country.DrivingSide.ToString().ToLowerInvariant(), speeds in @country.SpeedUnit</dd>
+        </dl>
+    </section>
+
+    <section class="panel">
+        <h2>Money &amp; tax</h2>
+        @if (country.Currency is { } currency)
+        {
+            <dl class="facts">
+                <dt>Currency</dt><dd>@currency.Name <span class="mono">(@currency.Code, @currency.Number)</span></dd>
+                <dt>Symbol</dt><dd>@Or(currency.Symbol)</dd>
+                <dt>Minor units</dt><dd>@currency.DecimalPlaces decimal@(currency.DecimalPlaces == 1 ? "" : "s")</dd>
+                <dt>Formatted</dt><dd class="mono">@currency.Format(1234567.891m, country.Locale)</dd>
+                <dt>Shared with</dt>
+                <dd>
+                    @{ var others = currency.GetCountriesUsingCurrency().Where(c => c.Alpha2Code != country.Alpha2Code && c.IsCurrent).ToList(); }
+                    @if (others.Count == 0)
+                    {
+                        <text>No other country</text>
+                    }
+                    else
+                    {
+                        @foreach (var o in others.Take(12))
+                        {
+                            <a class="chip" href="countries/@o.Alpha2Code" title="@o.Name">@o.Flag</a>
+                        }
+                        @if (others.Count > 12)
+                        {
+                            <span class="muted"> +@(others.Count - 12) more</span>
+                        }
+                    }
+                </dd>
+            </dl>
+        }
+        else
+        {
+            <p class="muted">No currency on record.</p>
+        }
+        <dl class="facts">
+            <dt>IBAN</dt>
+            <dd>
+                @if (country.IbanFormat is { } iban)
+                {
+                    <span>@iban.Length characters, BBAN <code>@iban.BbanStructure</code></span>
+                }
+                else
+                {
+                    <span class="muted">Not used</span>
+                }
+            </dd>
+            <dt>VAT number</dt>
+            <dd>
+                @if (country.VatNumberFormat is { } vat)
+                {
+                    <span>Prefix <code>@vat.Prefix</code>, e.g. <code>@vat.Example</code></span>
+                }
+                else
+                {
+                    <span class="muted">No format on record</span>
+                }
+            </dd>
+        </dl>
+    </section>
+
+    <section class="panel">
+        <h2>Languages</h2>
+        @if (country.OfficialLanguages.Count == 0)
+        {
+            <p class="muted">No official language on record.</p>
+        }
+        else
+        {
+            <table class="data compact">
+                <thead><tr><th>Language</th><th>Native</th><th>Codes</th><th>Script</th></tr></thead>
+                <tbody>
+                    @foreach (var l in country.OfficialLanguages)
+                    {
+                        <tr>
+                            <td>@l.Name</td>
+                            <td dir="@(l.TextDirection == TextDirection.RightToLeft ? "rtl" : "ltr")">@l.NativeName</td>
+                            <td class="mono">@l.Alpha2Code @l.Alpha3Code</td>
+                            <td>@l.Script@(l.TextDirection == TextDirection.RightToLeft ? ", right to left" : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Time &amp; calendar</h2>
+        @if (country.TimeZones.Count > 0)
+        {
+            <table class="data compact">
+                <thead><tr><th>Time zone</th><th>Offset</th><th>Local time now</th></tr></thead>
+                <tbody>
+                    @foreach (var tz in country.TimeZones)
+                    {
+                        <tr>
+                            <td class="mono">@tz.IanaId</td>
+                            <td>@tz.UtcOffsetString@(tz.ObservesDst ? ", DST" : "")</td>
+                            <td>@LocalTime(tz)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        <dl class="facts">
+            <dt>Weekend</dt><dd>@string.Join(" and ", country.WeekendDays)</dd>
+            @if (country.Locale is { } weekLocale)
+            {
+                <dt>Week starts</dt><dd>@weekLocale.WeekStartDay</dd>
+            }
+            <dt>Observed days</dt><dd>@Catalog.Observance(country.ObservanceRule)</dd>
+            <dt>Holidays</dt><dd><a href="holidays?country=@country.Alpha2Code">@holidays.Count in @year →</a></dd>
+        </dl>
+    </section>
+
+    <section class="panel">
+        <h2>Formats</h2>
+        @if (country.Locale is { } locale)
+        {
+            <dl class="facts">
+                <dt>Date</dt><dd><code>@locale.DateFormat</code> <span class="muted">→ @DateTime.Today.ToString(locale.DateFormat, CultureInfo.InvariantCulture)</span></dd>
+                <dt>Numbers</dt><dd class="mono">@locale.FormatNumber(1234567.89m)</dd>
+                <dt>Measurement</dt><dd>@Catalog.Words(locale.MeasurementSystem)</dd>
+                <dt>Postal code</dt>
+                <dd>
+                    @if (locale.HasPostalCodes)
+                    {
+                        <code class="wrap">@locale.PostalCodeFormat</code>
+                    }
+                    else
+                    {
+                        <span class="muted">Not used</span>
+                    }
+                </dd>
+            </dl>
+            <p class="label">Address label</p>
+            <pre class="address">@locale.FormatAddress(SampleStreet, SampleCity, country.AddressForm.StateOptions.FirstOrDefault()?.Name ?? (country.AddressForm.RequiresState ? country.AddressForm.StateLabel : null), locale.HasPostalCodes ? "12345" : null, country.Name)</pre>
+            <p class="muted small">Placeholder street, city and postal code laid out with <code>Locale.FormatAddress</code>. <a href="address?country=@country.Alpha2Code">Try the address form →</a></p>
+        }
+        else
+        {
+            <p class="muted">No locale data on record.</p>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Phone &amp; power</h2>
+        <dl class="facts">
+            <dt>Calling code</dt><dd class="mono">@Or(country.CallingCode)</dd>
+            @if (country.PhoneFormat is { } phone)
+            {
+                <dt>National number</dt><dd>@(phone.MinLength == phone.MaxLength ? $"{phone.MinLength}" : $"{phone.MinLength}–{phone.MaxLength}") digits</dd>
+                <dt>Prefixes</dt><dd>trunk <code>@Or(phone.TrunkPrefix)</code>, international <code>@Or(phone.InternationalPrefix)</code></dd>
+            }
+            <dt>Emergency</dt>
+            <dd>
+                @if (country.EmergencyNumbers.Count > 0)
+                {
+                    @foreach (var n in country.EmergencyNumbers)
+                    {
+                        <span class="chip mono">@n</span>
+                    }
+                }
+                else
+                {
+                    <span class="muted">None on record</span>
+                }
+            </dd>
+            @if (country.ElectricalSystem is { } power)
+            {
+                <dt>Mains power</dt><dd>@power.Voltage V, @power.Frequency Hz</dd>
+                <dt>Plug types</dt>
+                <dd>
+                    @foreach (var p in power.PlugTypes)
+                    {
+                        <span class="chip mono">@p</span>
+                    }
+                </dd>
+            }
+        </dl>
+    </section>
+
+    @if (neighbours.Count > 0)
+    {
+        <section class="panel">
+            <h2>Neighbours</h2>
+            <ul class="neighbours">
+                @foreach (var (n, km) in neighbours)
+                {
+                    <li>
+                        <a href="countries/@n.Alpha2Code"><span class="flag">@n.Flag</span> @n.Name</a>
+                        @if (km is { } d)
+                        {
+                            <span class="muted">@Catalog.Number(d) km</span>
+                        }
+                    </li>
+                }
+            </ul>
+            <p class="muted small">Distances are great-circle between capitals, from <code>Country.DistanceTo</code>.</p>
+        </section>
+    }
+
+    @if (country.Subdivisions.Count > 0)
+    {
+        <section class="panel">
+            <h2>Subdivisions <span class="muted">(@country.Subdivisions.Count)</span></h2>
+            <details open="@(country.Subdivisions.Count <= 20)">
+                <summary>Show ISO 3166-2 codes</summary>
+                <ul class="columns">
+                    @foreach (var s in country.Subdivisions)
+                    {
+                        <li><span class="mono">@s.Code</span> @s.Name <span class="muted">@s.Type</span></li>
+                    }
+                </ul>
+            </details>
+        </section>
+    }
+
+    @if (translations.Count > 0)
+    {
+        <section class="panel">
+            <h2>Name in other languages</h2>
+            <dl class="facts translations">
+                @foreach (var (language, name) in translations)
+                {
+                    <dt>@language</dt><dd>@name</dd>
+                }
+            </dl>
+        </section>
+    }
+
+    <section class="panel wide">
+        <h2>Holidays in @year</h2>
+        @if (holidays.Count == 0)
+        {
+            <p class="muted">No holidays on record.</p>
+        }
+        else
+        {
+            <ul class="holiday-list">
+                @foreach (var h in holidays)
+                {
+                    <li class="@(h.Date < DateTime.Today ? "past" : "")">
+                        <span class="date">@Catalog.ShortDate(h.Date)</span>
+                        <span>
+                            @h.Name
+                            @if (h.IsSubstituted)
+                            {
+                                <span class="muted"> · observed @Catalog.ShortDate(h.ObservedDate)</span>
+                            }
+                            @if (h.IsEstimated)
+                            {
+                                <span class="tag" title="Depends on a moon sighting; the date is calculated">estimated</span>
+                            }
+                        </span>
+                        <span class="tag type-@h.Type.ToString().ToLowerInvariant()">@h.Type</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+<CodeSample Title="Get this data in C#" Code="@SampleCode" />
+
+@code {
+    [Parameter] public string Code { get; set; } = "";
+
+    private const string SampleStreet = "1 Example Street";
+    private const string SampleCity = "Capital City";
+
+    private Country? country;
+    private int year = DateTime.Today.Year;
+    private IReadOnlyList<HolidayOccurrence> holidays = [];
+    private List<(Country Country, double? Km)> neighbours = [];
+    private List<(string Language, string Name)> translations = [];
+
+    protected override void OnParametersSet()
+    {
+        country = Country.GetCountryOrDefault(Code);
+        if (country is null)
+            return;
+
+        holidays = country.GetHolidays(year);
+        neighbours = country.GetBorderingCountries()
+            .Select(n => (n, country.DistanceTo(n)))
+            .OrderBy(x => x.Item1.Name)
+            .ToList();
+        translations = country.Translations
+            .Select(t => (Language.GetLanguageOrDefault(t.Key)?.Name ?? t.Key, t.Value))
+            .OrderBy(t => t.Item1)
+            .ToList();
+    }
+
+    private static string Or(string? value) => string.IsNullOrEmpty(value) ? "—" : value;
+
+    private static string LocalTime(CountryTimeZone tz) =>
+        tz.TryGetSystemTimeZone(out var info) && info is not null
+            ? TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, info).ToString("ddd HH:mm", CultureInfo.InvariantCulture)
+            : "—";
+
+    private string SampleCode => $$"""
+        var country = Country.GetCountry("{{country!.Alpha2Code}}");
+
+        Console.WriteLine($"{country.Flag} {country.Name}, capital {country.Capital}");
+        Console.WriteLine($"Currency:  {country.Currency?.Format(1234.5m, country.Locale)}");
+        Console.WriteLine($"Languages: {string.Join(", ", country.OfficialLanguages.Select(l => l.Name))}");
+        Console.WriteLine($"Time zone: {country.GetPrimaryTimeZone()}");
+        Console.WriteLine($"Weekend:   {string.Join(", ", country.WeekendDays)}");
+        Console.WriteLine($"Plugs:     {string.Join(", ", country.ElectricalSystem?.PlugTypes ?? [])}");
+
+        foreach (var h in country.GetHolidays({{year}}))
+            Console.WriteLine($"{h.Date:d MMM}  {h.Name}");
+        """;
+}

@@ -577,7 +577,7 @@ public class HolidayTests
     [InlineData("PK", 6)]
     [InlineData("FR", 8)]
     [InlineData("DE", 5)]
-    [InlineData("GB", 4)]
+    [InlineData("GB", 3)] // England and Wales; St Patrick's Day is Northern Ireland only
     [InlineData("IT", 10)]
     [InlineData("ZA", 10)]
     public void Country_Should_HaveExpectedHolidayCount(string alpha2, int expectedCount)

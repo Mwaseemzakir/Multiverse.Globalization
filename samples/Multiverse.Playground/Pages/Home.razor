@@ -1,0 +1,142 @@
+@page "/"
+
+<PageTitle>Multiverse playground</PageTitle>
+
+<section class="hero">
+    <div>
+        <h1>Global data for .NET, live in your browser</h1>
+        <p class="lede">
+            Multiverse is an offline .NET package covering countries, currencies, languages, holidays, time zones,
+            phone numbers, postal codes, IBANs and VAT numbers. This site runs the real package in WebAssembly,
+            so every result below comes from the same code your app would run.
+        </p>
+        <div class="install">
+            <code>dotnet add package Multiverse</code>
+            <button class="ghost small" @onclick="CopyInstall">@copyLabel</button>
+        </div>
+        <div class="hero-actions">
+            <a class="button primary" href="code">Run C# in the browser</a>
+            <a class="button" href="countries">Explore countries</a>
+            <a class="button ghost" href="@SiteLinks.Guide">Read the docs</a>
+        </div>
+    </div>
+    <aside class="today">
+        <h2 class="eyebrow">Right now</h2>
+        @if (nextHoliday.Country is not null)
+        {
+            <p class="big">@nextHoliday.Country.Flag @nextHoliday.Occurrence.Name</p>
+            <p class="muted">
+                The next public holiday anywhere: <a href="countries/@nextHoliday.Country.Alpha2Code">@nextHoliday.Country.Name</a>, @Catalog.Date(nextHoliday.Occurrence.Date).
+            </p>
+        }
+        <p class="big">🌕 @Catalog.Date(fullMoon)</p>
+        <p class="muted">Next full moon, calculated astronomically by <code>LunarPhases.NextFullMoon</code>.</p>
+    </aside>
+</section>
+
+<section class="stats" aria-label="What the package contains">
+    <div><strong>@Catalog.CurrentCountries.Count</strong><span>countries &amp; territories</span></div>
+    <div><strong>@Currency.GetAll().Count</strong><span>currencies</span></div>
+    <div><strong>@Language.GetAll().Count</strong><span>languages</span></div>
+    <div><strong>@Catalog.Number(subdivisions)</strong><span>states &amp; provinces</span></div>
+    <div><strong>@timeZones</strong><span>IANA time zones</span></div>
+    <div><strong>@IbanHelper.All.Count</strong><span>IBAN formats</span></div>
+</section>
+
+<section>
+    <h2>Try it</h2>
+    <div class="cards">
+        <a class="card" href="countries">
+            <span class="card-icon">🌍</span>
+            <h3>Country explorer</h3>
+            <p>Search with typo tolerance, filter by region, and open any country for its codes, currency, languages, time zones, plugs, address rules and holidays.</p>
+        </a>
+        <a class="card" href="validate">
+            <span class="card-icon">✅</span>
+            <h3>Validators</h3>
+            <p>IBAN checksums, EU and UK VAT numbers, phone numbers to E.164, and postal codes, with the reason a value fails.</p>
+        </a>
+        <a class="card" href="holidays">
+            <span class="card-icon">📅</span>
+            <h3>Holidays &amp; business days</h3>
+            <p>National and regional calendars with Easter, Eid, Lunar New Year and Diwali, observed-day rules, and business-day arithmetic.</p>
+        </a>
+        <a class="card" href="money">
+            <span class="card-icon">💱</span>
+            <h3>Money formatting</h3>
+            <p>Format amounts with each country's separators and the currency's minor units, from yen (0) to dinar (3).</p>
+        </a>
+        <a class="card" href="address">
+            <span class="card-icon">📮</span>
+            <h3>Address forms</h3>
+            <p>Which fields to show, what to call them, which are required, plus validation and the label printed on the envelope.</p>
+        </a>
+        <a class="card" href="languages">
+            <span class="card-icon">🗣️</span>
+            <h3>Languages</h3>
+            <p>ISO 639-1, 639-2 and 639-3 codes, native names, scripts and text direction, plus who speaks what.</p>
+        </a>
+        <a class="card accent" href="code">
+            <span class="card-icon">⌨️</span>
+            <h3>Run C#</h3>
+            <p>A Roslyn compiler in the page. Pick a sample or write your own code against the package and run it, with no install.</p>
+        </a>
+    </div>
+</section>
+
+<section class="two-col">
+    <div>
+        <h2>Three lines to start</h2>
+        <CodeSample Open="true" Title="Program.cs" Code="@QuickStart" />
+    </div>
+    <div>
+        <h2>Also in the box</h2>
+        <ul class="checks">
+            <li><strong>Multiverse.AspNetCore</strong>: <code>[ValidCountry]</code>, <code>[ValidIban]</code>, <code>[ValidPhoneNumber]</code>, <code>[ValidPostalCode]</code> and other validation attributes.</li>
+            <li><strong>Multiverse.FluentValidation</strong>: <code>.IsIban()</code>, <code>.IsVatNumberFor(...)</code>, <code>.IsPostalCodeFor(...)</code> and other rules.</li>
+            <li><strong>Multiverse.EntityFrameworkCore</strong>: value converters that store <code>Country</code>, <code>Currency</code>, <code>Language</code>, <code>Iban</code> and <code>VatNumber</code> as plain strings.</li>
+            <li><strong>System.Text.Json</strong> converters and <strong>TypeConverter</strong> support, plus <code>IParsable&lt;T&gt;</code> on .NET 7 and later.</li>
+            <li>Targets .NET Framework 4.6.2, .NET Standard 2.0 and .NET 6 to 9.</li>
+        </ul>
+        <p><a href="@SiteLinks.Guide">Read the full guide →</a></p>
+    </div>
+</section>
+
+@code {
+    private const string QuickStart = """
+        using Multiverse.Globalization.Countries;
+
+        var de = Country.GetCountry("Germany");
+        Console.WriteLine($"{de.Flag} {de.Capital}, {de.Currency}, {de.GetPrimaryTimeZone()}");
+        Console.WriteLine(de.IsWorkingDay(new DateTime(2026, 10, 3))); // False: German Unity Day
+        """;
+
+    private string copyLabel = "Copy";
+    private (Country Country, HolidayOccurrence Occurrence) nextHoliday;
+    private DateTime fullMoon;
+    private int subdivisions;
+    private int timeZones;
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        var today = DateTime.Today;
+        nextHoliday = Catalog.CurrentCountries
+            .SelectMany(c => c.GetHolidays(today, today.AddDays(60))
+                .Where(h => h.Type is HolidayType.Public or HolidayType.National && h.Date >= today)
+                .Select(h => (Country: c, Occurrence: h)))
+            .OrderBy(x => x.Occurrence.Date)
+            .ThenByDescending(x => x.Country.Population)
+            .FirstOrDefault();
+
+        fullMoon = LunarPhases.NextFullMoon(DateTime.UtcNow);
+        subdivisions = SubdivisionHelper.All.Values.Sum(list => list.Count);
+        timeZones = TimeZoneHelper.All.Values.SelectMany(z => z).Select(z => z.IanaId).Distinct().Count();
+    }
+
+    private async Task CopyInstall()
+    {
+        copyLabel = await JS.InvokeAsync<bool>("multiverse.copy", "dotnet add package Multiverse") ? "Copied ✓" : "Copy";
+    }
+}

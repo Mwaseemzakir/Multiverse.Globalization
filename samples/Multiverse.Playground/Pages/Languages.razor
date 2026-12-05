@@ -1,0 +1,129 @@
+@page "/languages"
+
+<PageTitle>Languages · Multiverse playground</PageTitle>
+
+<div class="page-head">
+    <h1>Languages</h1>
+    <p class="lede">
+        ISO 639 languages with native names, scripts and text direction. <code>Language.GetLanguage</code> accepts a name or any of the
+        two- and three-letter codes, including the bibliographic and terminology variants of ISO 639-2.
+    </p>
+</div>
+
+<div class="toolbar">
+    <label class="field grow">
+        <span>Search</span>
+        <input type="search" placeholder="Name, native name or code…" @bind="term" @bind:event="oninput" />
+    </label>
+    <label class="field">
+        <span>Script</span>
+        <select @bind="script">
+            <option value="">All scripts</option>
+            @foreach (var s in scripts)
+            {
+                <option value="@s">@s</option>
+            }
+        </select>
+    </label>
+    <label class="check"><input type="checkbox" @bind="rtlOnly" /> Right to left only</label>
+    <label class="check"><input type="checkbox" @bind="officialOnly" /> Official somewhere</label>
+</div>
+
+<p class="muted count">@Results.Count languages</p>
+
+<div class="table-wrap">
+    <table class="data">
+        <thead>
+            <tr><th>Language</th><th>Native name</th><th>639-1</th><th>639-2/3</th><th>Script</th><th>Official in</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Results.Take(limit))
+            {
+                var where = officialIn.TryGetValue(l.Alpha3Code, out var list) ? list : [];
+                <tr @key="l.Alpha3Code">
+                    <td>@l.Name</td>
+                    <td dir="@(l.TextDirection == TextDirection.RightToLeft ? "rtl" : "ltr")" class="native">@l.NativeName</td>
+                    <td class="mono">@l.Alpha2Code</td>
+                    <td class="mono">
+                        @l.Alpha3Code
+                        @if (l.Alpha3BibliographicCode != l.Alpha3TerminologyCode)
+                        {
+                            <span class="muted" title="Bibliographic code"> / @l.Alpha3BibliographicCode</span>
+                        }
+                    </td>
+                    <td>@l.Script@(l.TextDirection == TextDirection.RightToLeft ? " ←" : "")</td>
+                    <td>
+                        @foreach (var c in where.Take(12))
+                        {
+                            <a class="chip flag-chip" href="countries/@c.Alpha2Code" title="@c.Name">@c.Flag</a>
+                        }
+                        @if (where.Count > 12)
+                        {
+                            <span class="muted"> +@(where.Count - 12)</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (Results.Count > limit)
+{
+    <p><button class="ghost" @onclick="() => limit += 200">Show more (@(Results.Count - limit) left)</button></p>
+}
+
+<CodeSample Code="@SampleCode" />
+
+@code {
+    private readonly IReadOnlyList<Language> all = Language.GetAll().OrderBy(l => l.Name).ToList();
+    private IReadOnlyList<string> scripts = [];
+    private Dictionary<string, List<Country>> officialIn = [];
+
+    private string term = "";
+    private string script = "";
+    private bool rtlOnly;
+    private bool officialOnly = true;
+    private int limit = 200;
+
+    protected override void OnInitialized()
+    {
+        scripts = all.Select(l => l.Script).Where(s => s.Length > 0).Distinct().Order().ToList();
+        officialIn = Catalog.CurrentCountries
+            .SelectMany(c => c.OfficialLanguages.Select(l => (l.Alpha3Code, Country: c)))
+            .GroupBy(x => x.Alpha3Code)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Country).ToList());
+    }
+
+    private IReadOnlyList<Language> Results
+    {
+        get
+        {
+            var t = term.Trim();
+            IEnumerable<Language> list = all;
+            if (t.Length > 0)
+            {
+                list = list.Where(l =>
+                    l.Name.Contains(t, StringComparison.OrdinalIgnoreCase) ||
+                    l.NativeName.Contains(t, StringComparison.OrdinalIgnoreCase) ||
+                    l.Alpha2Code.Equals(t, StringComparison.OrdinalIgnoreCase) ||
+                    l.Alpha3Code.Equals(t, StringComparison.OrdinalIgnoreCase) ||
+                    l.Alpha3BibliographicCode.Equals(t, StringComparison.OrdinalIgnoreCase));
+            }
+            if (script.Length > 0)
+                list = list.Where(l => l.Script == script);
+            if (rtlOnly)
+                list = list.Where(l => l.TextDirection == TextDirection.RightToLeft);
+            if (officialOnly)
+                list = list.Where(l => officialIn.ContainsKey(l.Alpha3Code));
+            return list.ToList();
+        }
+    }
+
+    private string SampleCode => $$"""
+        var language = Language.GetLanguage("{{(term.Trim().Length > 0 ? term.Trim().Replace("\"", "") : "ar")}}");
+        Console.WriteLine($"{language.Name} / {language.NativeName}: {language.Alpha2Code}, {language.Alpha3Code}, {language.Script}, {language.TextDirection}");
+
+        var speakers = Country.SpeakingLanguage(language.Alpha3Code);
+        Console.WriteLine($"Official in {speakers.Count} countries: {string.Join(", ", speakers.Select(c => c.Name))}");
+        """;
+}

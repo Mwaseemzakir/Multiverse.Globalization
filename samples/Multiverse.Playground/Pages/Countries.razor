@@ -1,0 +1,144 @@
+@page "/countries"
+
+<PageTitle>Countries · Multiverse playground</PageTitle>
+
+<div class="page-head">
+    <h1>Country explorer</h1>
+    <p class="lede">
+        Every country and territory in ISO 3166. The search box calls <code>Country.Search</code>, which matches names,
+        codes, aliases and capitals and allows for typos: try <em>germny</em>, <em>UAE</em> or <em>Nairobi</em>.
+    </p>
+</div>
+
+<div class="toolbar">
+    <label class="field grow">
+        <span>Search</span>
+        <input type="search" placeholder="Name, code or capital…" value="@term" @oninput="OnSearch" autofocus />
+    </label>
+    <label class="field">
+        <span>Region</span>
+        <select @bind="region">
+            <option value="">All regions</option>
+            @foreach (var r in Catalog.Regions)
+            {
+                <option value="@r">@r</option>
+            }
+        </select>
+    </label>
+    <label class="field">
+        <span>Sort by</span>
+        <select @bind="sort" disabled="@searching">
+            <option value="name">Name</option>
+            <option value="population">Population</option>
+            <option value="area">Area</option>
+        </select>
+    </label>
+    <label class="check">
+        <input type="checkbox" @bind="includeLegacy" /> Include former codes
+    </label>
+</div>
+
+<p class="muted count">
+    @Results.Count @(Results.Count == 1 ? "country" : "countries")
+    @if (searching)
+    {
+        <text>, best match first</text>
+    }
+</p>
+
+<div class="table-wrap">
+    <table class="data">
+        <thead>
+            <tr>
+                <th>Country</th>
+                <th>Codes</th>
+                <th>Capital</th>
+                <th>Region</th>
+                <th class="num">Population</th>
+                <th>Currency</th>
+                <th>Calling</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Results)
+            {
+                <tr @key="c.Alpha3Code + c.NumericCode">
+                    <td>
+                        <a class="country-link" href="countries/@c.Alpha2Code">
+                            <span class="flag">@c.Flag</span> @c.Name
+                        </a>
+                        @if (!c.IsCurrent)
+                        {
+                            <span class="tag">former</span>
+                        }
+                    </td>
+                    <td class="mono">@c.Alpha2Code · @c.Alpha3Code · @c.NumericCode</td>
+                    <td>@c.Capital</td>
+                    <td>@c.Region</td>
+                    <td class="num">@(c.Population > 0 ? Catalog.Number(c.Population) : "")</td>
+                    <td>@c.Currency?.Code</td>
+                    <td class="mono">@c.CallingCode</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<CodeSample Code="@SampleCode" />
+
+@code {
+    private string term = "";
+    private string region = "";
+    private string sort = "name";
+    private bool includeLegacy;
+
+    private bool searching => term.Trim().Length > 0;
+
+    private IReadOnlyList<Country> Results
+    {
+        get
+        {
+            IEnumerable<Country> list = searching
+                ? Country.Search(term, maxResults: 40)
+                : includeLegacy ? Country.GetAll() : Catalog.CurrentCountries;
+
+            if (!includeLegacy)
+                list = list.Where(c => c.IsCurrent);
+            if (region.Length > 0)
+                list = list.Where(c => c.Region == region);
+
+            if (!searching)
+            {
+                list = sort switch
+                {
+                    "population" => list.OrderByDescending(c => c.Population),
+                    "area" => list.OrderByDescending(c => c.AreaInSquareKilometers),
+                    _ => list.OrderBy(c => c.Name, StringComparer.CurrentCulture),
+                };
+            }
+
+            return list.ToList();
+        }
+    }
+
+    private void OnSearch(ChangeEventArgs e) => term = e.Value?.ToString() ?? "";
+
+    private string SampleCode => searching
+        ? $$"""
+          var results = Country.Search("{{term.Trim().Replace("\"", "")}}", maxResults: 10);
+          foreach (var c in results)
+              Console.WriteLine($"{c.Flag} {c.Name} ({c.Alpha2Code})");
+          """
+        : region.Length > 0
+            ? $$"""
+              foreach (var c in Country.InRegion("{{region}}").OrderBy(c => c.Name))
+                  Console.WriteLine($"{c.Flag} {c.Name}, capital {c.Capital}");
+              """
+            : """
+              var countries = Country.GetCurrent();        // GetAll() includes former codes
+              Console.WriteLine($"{countries.Count} countries");
+
+              var largest = countries.OrderByDescending(c => c.AreaInSquareKilometers).First();
+              Console.WriteLine($"Largest: {largest.Name}, {largest.AreaInSquareKilometers:N0} km²");
+              """;
+}

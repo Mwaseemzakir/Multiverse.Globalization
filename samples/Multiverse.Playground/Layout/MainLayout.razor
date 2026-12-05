@@ -1,0 +1,52 @@
+@inherits LayoutComponentBase
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+    <a class="brand" href="">
+        <img src="logo.jpg" alt="" width="28" height="28" />
+        Multiverse <span>playground</span>
+    </a>
+    <nav class="primary" aria-label="Playground">
+        <NavLink href="countries">Countries</NavLink>
+        <NavLink href="validate">Validate</NavLink>
+        <NavLink href="holidays">Holidays</NavLink>
+        <NavLink href="money">Money</NavLink>
+        <NavLink href="address">Addresses</NavLink>
+        <NavLink href="languages">Languages</NavLink>
+        <NavLink href="code" class="code-link">Run C#</NavLink>
+    </nav>
+    <nav class="secondary" aria-label="Project">
+        <a href="@SiteLinks.Guide">Docs</a>
+        <a href="@SiteLinks.Api">API</a>
+        <a href="@SiteLinks.GitHub">GitHub</a>
+    </nav>
+</header>
+
+<main id="main">
+    <ErrorBoundary @ref="boundary">
+        <ChildContent>@Body</ChildContent>
+        <ErrorContent Context="error">
+            <div class="callout bad">
+                <strong>Something went wrong.</strong> @error.Message
+                <button class="link" @onclick="() => boundary?.Recover()">Try again</button>
+            </div>
+        </ErrorContent>
+    </ErrorBoundary>
+</main>
+
+<footer class="credits">
+    Everything here runs in your browser on <a href="@SiteLinks.NuGet">Multiverse</a>, compiled to WebAssembly. No server, no API calls.
+    <span class="sep">·</span>
+    <a href="@SiteLinks.Docs">Documentation</a>
+    <span class="sep">·</span>
+    <a href="@SiteLinks.GitHub">Source</a>
+    <span class="sep">·</span>
+    MIT licensed
+</footer>
+
+@code {
+    private ErrorBoundary? boundary;
+
+    protected override void OnParametersSet() => boundary?.Recover();
+}
