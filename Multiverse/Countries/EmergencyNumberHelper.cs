@@ -17,7 +17,10 @@ public static class EmergencyNumberHelper
     }
 
     /// <summary>All emergency number data keyed by country alpha-2 code.</summary>
-    public static IReadOnlyDictionary<string, List<string>> All => _data;
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> All => _allView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<string>>> _allView =
+        new(() => ReadOnly.OfLists(_data));
 
     private static Dictionary<string, List<string>> InitializeData()
     {

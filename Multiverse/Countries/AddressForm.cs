@@ -109,7 +109,7 @@ public sealed class AddressForm
         => _stateOptions ??= !_validatesStateAgainstSubdivisions
             ? []
             : _country.Alpha2Code == "US"
-                ? _country.Subdivisions.Concat(UsExtraStates).ToList()
+                ? _country.Subdivisions.Concat(UsExtraStates).ToList().AsReadOnly()
                 : _country.Subdivisions;
 
     /// <summary>
@@ -136,7 +136,9 @@ public sealed class AddressForm
         }
         else if (_validatesStateAgainstSubdivisions && !IsKnownState(state!))
         {
-            errors.Add(new AddressValidationError(AddressField.State, $"'{state!.Trim()}' is not a recognised {StateLabel.ToLowerInvariant()}."));
+            // Messages never repeat what was entered: they are made to be shown next to the field,
+            // and echoing the input would carry any markup in it straight into the page.
+            errors.Add(new AddressValidationError(AddressField.State, $"This is not a recognised {StateLabel.ToLowerInvariant()}."));
         }
 
         if (IsBlank(postalCode))
@@ -147,7 +149,7 @@ public sealed class AddressForm
         else if (_country.Locale is { } locale && !locale.IsValidPostalCode(postalCode))
         {
             errors.Add(new AddressValidationError(AddressField.PostalCode, HasPostalCodes
-                ? $"'{postalCode!.Trim()}' is not a valid {PostalCodeLabel}."
+                ? $"This is not a valid {PostalCodeLabel}."
                 : $"{_country.Name} does not use postal codes."));
         }
 

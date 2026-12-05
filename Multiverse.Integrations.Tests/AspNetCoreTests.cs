@@ -159,6 +159,26 @@ public class AspNetCoreTests
     }
 
     [Fact]
+    public void ValidPhoneNumber_CountryWithoutNumberingPlan_StillRejectsMarkup()
+    {
+        // Antarctica is a current ISO country with no phone format on record; it used to switch
+        // phone validation off entirely.
+        var errors = Validate(new Checkout { Country = "AQ", Phone = "<script>alert(1)</script>" });
+
+        Assert.Contains(errors, r => r.MemberNames.Contains("Phone"));
+        Assert.Empty(Validate(new Checkout { Country = "AQ", Phone = "+672 12 345" }));
+    }
+
+    [Fact]
+    public void ValidCurrencyAndLanguage_RejectTheNoneSentinels()
+    {
+        Assert.False(new ValidCurrencyAttribute().IsValid(Multiverse.Globalization.Currencies.CurrencyHelper.None));
+        Assert.True(new ValidCurrencyAttribute().IsValid(Multiverse.Globalization.Currencies.Currency.GetCurrency("EUR")));
+        Assert.False(new ValidLanguageAttribute().IsValid(Multiverse.Globalization.Languages.LanguageHelper.None));
+        Assert.True(new ValidLanguageAttribute().IsValid(Multiverse.Globalization.Languages.Language.GetLanguage("de")));
+    }
+
+    [Fact]
     public void StandaloneValidation_WithoutAContext_ReturnsFalseInsteadOfThrowing()
     {
         Assert.False(new ValidIbanAttribute().IsValid(42));

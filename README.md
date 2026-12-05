@@ -164,7 +164,7 @@ dotnet add package Multiverse
 
 ### PackageReference
 ```xml
-<PackageReference Include="Multiverse" Version="2.1.0" />
+<PackageReference Include="Multiverse" Version="3.0.0" />
 ```
 
 ### Companion Packages

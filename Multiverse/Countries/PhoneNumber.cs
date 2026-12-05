@@ -62,4 +62,61 @@ public sealed class PhoneNumber
 
     /// <inheritdoc/>
     public override int GetHashCode() => ToE164().GetHashCode();
+
+    // ── Input shape ─────────────────────────────────────────────────
+
+    /// <summary>Longest input accepted, separators included; E.164 allows at most 15 digits.</summary>
+    internal const int MaxInputLength = 64;
+
+    private const int MinE164Digits = 4;
+    private const int MaxE164Digits = 15;
+
+    /// <summary>
+    /// Checks the country-independent shape of a phone number: digits, an optional leading "+",
+    /// and only the separators people actually type — spaces, hyphens, dots, slashes, and
+    /// parentheses — with 4 to 15 digits in all (the E.164 limit). Use it where no country
+    /// numbering plan is known; <see cref="Country.IsValidPhoneNumber"/> is stricter.
+    /// </summary>
+    public static bool IsWellFormed(string? input)
+        => TryExtractDigits(input, out var digits, out _) &&
+           digits.Length >= MinE164Digits && digits.Length <= MaxE164Digits;
+
+    /// <summary>
+    /// Pulls the digits out of a phone number as typed. Fails on anything other than digits,
+    /// the accepted separators, and a single leading "+": text, markup, or a second number
+    /// hidden in the input is rejected rather than silently stripped.
+    /// </summary>
+    internal static bool TryExtractDigits(string? input, out string digits, out bool hasPlus)
+    {
+        digits = string.Empty;
+        hasPlus = false;
+
+        if (string.IsNullOrWhiteSpace(input))
+            return false;
+
+        var trimmed = input!.Trim();
+
+        if (trimmed.Length > MaxInputLength)
+            return false;
+
+        var builder = new System.Text.StringBuilder(trimmed.Length);
+
+        for (var i = 0; i < trimmed.Length; i++)
+        {
+            var c = trimmed[i];
+
+            if (c >= '0' && c <= '9')
+                builder.Append(c);
+            else if (c == '+' && i == 0)
+                hasPlus = true;
+            else if (!IsSeparator(c))
+                return false;
+        }
+
+        digits = builder.ToString();
+        return digits.Length > 0;
+    }
+
+    private static bool IsSeparator(char c)
+        => c is ' ' or '\t' or '\u00A0' or '-' or '.' or '/' or '(' or ')';
 }

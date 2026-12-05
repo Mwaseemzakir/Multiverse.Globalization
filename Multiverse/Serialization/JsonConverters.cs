@@ -20,11 +20,13 @@ public abstract class CodeJsonConverter<T> : JsonConverter<T> where T : class
 {
     private readonly Func<string, T?> _parse;
     private readonly Func<T, string> _format;
+    private readonly bool _echoInput;
 
-    private protected CodeJsonConverter(Func<string, T?> parse, Func<T, string> format)
+    private protected CodeJsonConverter(Func<string, T?> parse, Func<T, string> format, bool echoInput = true)
     {
         _parse = parse;
         _format = format;
+        _echoInput = echoInput;
     }
 
     /// <inheritdoc/>
@@ -56,7 +58,11 @@ public abstract class CodeJsonConverter<T> : JsonConverter<T> where T : class
         if (string.IsNullOrWhiteSpace(text))
             throw new JsonException($"An empty string is not a valid {typeof(T).Name}.");
 
-        return _parse(text!) ?? throw new JsonException($"'{text}' is not a valid {typeof(T).Name}.");
+        // ASP.NET Core returns converter messages to the client in its 400 response, so the input
+        // is shortened and stripped of control characters — or left out for account numbers.
+        return _parse(text!) ?? throw new JsonException(_echoInput
+            ? $"'{InputText.ForMessage(text)}' is not a valid {typeof(T).Name}."
+            : $"The value is not a valid {typeof(T).Name}.");
     }
 }
 
@@ -71,11 +77,11 @@ public sealed class LanguageJsonConverter() : CodeJsonConverter<Language>(Langua
 
 /// <summary>Writes an <see cref="Iban"/> in electronic format; reads electronic or print format.</summary>
 public sealed class IbanJsonConverter() : CodeJsonConverter<Iban>(
-    s => Iban.TryParse(s, out var iban) ? iban : null, i => i.Value);
+    s => Iban.TryParse(s, out var iban) ? iban : null, i => i.Value, echoInput: false);
 
 /// <summary>Writes a <see cref="VatNumber"/> with its prefix, e.g. "DE123456789".</summary>
 public sealed class VatNumberJsonConverter() : CodeJsonConverter<VatNumber>(
-    s => VatNumber.TryParse(s, out var vat) ? vat : null, v => v.ToString());
+    s => VatNumber.TryParse(s, out var vat) ? vat : null, v => v.ToString(), echoInput: false);
 
 /// <summary>Registers the Multiverse JSON converters.</summary>
 public static class MultiverseJsonExtensions

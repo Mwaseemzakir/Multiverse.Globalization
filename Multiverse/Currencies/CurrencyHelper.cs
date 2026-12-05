@@ -337,12 +337,12 @@ public static class CurrencyHelper
     }
 
     // ===== Reflection-based lookup =====
-    private static readonly Lazy<List<Currency>> _all = new(() =>
-        [.. typeof(CurrencyHelper)
+    private static readonly Lazy<IReadOnlyList<Currency>> _all = new(() =>
+        Array.AsReadOnly([.. typeof(CurrencyHelper)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.FieldType == typeof(Currency) && f.Name != "None")
             .Select(f => (Currency)f.GetValue(null)!)
-            .OrderBy(c => c.Name)]);
+            .OrderBy(c => c.Name)]));
 
     private static readonly Lazy<IReadOnlyDictionary<string, Currency>> _codeMap = new(() =>
     {
@@ -352,7 +352,7 @@ public static class CurrencyHelper
 #if NET8_0_OR_GREATER
         return map.ToFrozenDictionary();
 #else
-        return map;
+        return ReadOnly.Dictionary(map);
 #endif
     });
 
@@ -364,7 +364,7 @@ public static class CurrencyHelper
 #if NET8_0_OR_GREATER
         return map.ToFrozenDictionary();
 #else
-        return map;
+        return ReadOnly.Dictionary(map);
 #endif
     });
 
@@ -376,7 +376,7 @@ public static class CurrencyHelper
 #if NET8_0_OR_GREATER
         return map.ToFrozenDictionary();
 #else
-        return map;
+        return ReadOnly.Dictionary(map);
 #endif
     });
 

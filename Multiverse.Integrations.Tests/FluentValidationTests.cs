@@ -51,6 +51,14 @@ public class FluentValidationTests
     }
 
     [Fact]
+    public void PhoneRule_CountryWithoutNumberingPlan_StillRejectsMarkup()
+    {
+        var result = Validator.Validate(new Address { Country = "AQ", Phone = "<script>alert(1)</script>" });
+
+        Assert.Contains(result.Errors, e => e.ErrorCode == "PhoneNumber");
+    }
+
+    [Fact]
     public void InvalidValues_ReportErrorCodes()
     {
         var result = Validator.Validate(new Address

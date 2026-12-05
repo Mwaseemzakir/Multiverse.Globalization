@@ -24,7 +24,10 @@ public static class HolidayHelper
     /// <summary>
     /// Returns the complete mapping of alpha-2 codes to holiday lists.
     /// </summary>
-    public static IReadOnlyDictionary<string, List<Holiday>> All => _holidays;
+    public static IReadOnlyDictionary<string, IReadOnlyList<Holiday>> All => _allView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<Holiday>>> _allView =
+        new(() => ReadOnly.OfLists(_holidays));
 
     private static Dictionary<string, List<Holiday>> InitializeHolidays()
     {

@@ -88,7 +88,7 @@ public sealed partial class Currency
             throw new ArgumentNullException(nameof(identifier));
 
         return GetCurrencyOrDefault(identifier)
-            ?? throw new CurrencyNotFoundException($"Currency with identifier '{identifier}' was not found.");
+            ?? throw new CurrencyNotFoundException($"Currency with identifier '{InputText.ForMessage(identifier)}' was not found.");
     }
 
     /// <summary>

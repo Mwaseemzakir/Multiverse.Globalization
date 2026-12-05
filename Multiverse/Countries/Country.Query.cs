@@ -16,6 +16,13 @@ public sealed partial class Country
     /// <summary>Edit distance still treated as a plausible typo when searching by name.</summary>
     private const int MaxSearchEditDistance = 2;
 
+    /// <summary>
+    /// Longest search term worth scoring. Every match needs the term to fit inside a name, alias,
+    /// or capital (or sit within <see cref="MaxSearchEditDistance"/> of a name), and none is this
+    /// long, so a longer term is answered without scanning the catalog.
+    /// </summary>
+    private const int MaxSearchTermLength = 100;
+
     // ── Filters ─────────────────────────────────────────────────────
 
     /// <summary>
@@ -133,7 +140,12 @@ public sealed partial class Country
         if (string.IsNullOrWhiteSpace(term))
             return [];
 
-        var needle = term.Trim().ToLowerInvariant();
+        var trimmed = term.Trim();
+
+        if (trimmed.Length > MaxSearchTermLength)
+            return [];
+
+        var needle = trimmed.ToLowerInvariant();
 
         var scored = new List<(Country Country, int Score)>();
 
@@ -183,7 +195,11 @@ public sealed partial class Country
             country.Capital.ToLowerInvariant().IndexOf(needle, StringComparison.Ordinal) >= 0)
             return 4;
 
-        // Fall back to edit distance so a typo still lands on the right country.
+        // Fall back to edit distance so a typo still lands on the right country. The distance is
+        // never less than the difference in length, so names that far apart are skipped unscored.
+        if (Math.Abs(name.Length - needle.Length) > MaxSearchEditDistance)
+            return int.MaxValue;
+
         var distance = EditDistance(name, needle);
 
         return distance <= MaxSearchEditDistance

@@ -13,7 +13,10 @@ public static class IbanHelper
     private static readonly Dictionary<string, IbanFormat> _formats = InitializeFormats();
 
     /// <summary>All registered IBAN formats keyed by their two-letter country prefix.</summary>
-    public static IReadOnlyDictionary<string, IbanFormat> All => _formats;
+    public static IReadOnlyDictionary<string, IbanFormat> All => _formatsView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IbanFormat>> _formatsView =
+        new(() => ReadOnly.Dictionary(_formats));
 
     /// <summary>Returns the IBAN format for a country prefix, or null if the country does not issue IBANs.</summary>
     public static IbanFormat? GetFormat(string? countryCode)

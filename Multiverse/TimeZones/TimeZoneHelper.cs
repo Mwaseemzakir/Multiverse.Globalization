@@ -25,7 +25,10 @@ public static class TimeZoneHelper
     /// <summary>
     /// Returns the complete mapping of alpha-2 codes to time zone lists.
     /// </summary>
-    public static IReadOnlyDictionary<string, List<CountryTimeZone>> All => _timeZones;
+    public static IReadOnlyDictionary<string, IReadOnlyList<CountryTimeZone>> All => _allView.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<CountryTimeZone>>> _allView =
+        new(() => ReadOnly.OfLists(_timeZones));
 
     private static Dictionary<string, List<CountryTimeZone>> InitializeTimeZones()
     {

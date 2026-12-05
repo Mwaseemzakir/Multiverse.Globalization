@@ -148,7 +148,7 @@ public sealed class VatNumber : IEquatable<VatNumber>
     public static VatNumber Parse(string input)
     {
         if (!TryParse(input, out var vatNumber))
-            throw new FormatException($"'{input}' is not a well-formed VAT number.");
+            throw new FormatException("The value is not a well-formed VAT number.");
 
         return vatNumber!;
     }
@@ -171,17 +171,25 @@ public sealed class VatNumber : IEquatable<VatNumber>
         return true;
     }
 
+    /// <summary>Far longer than any VAT number with its spacing; longer input is rejected unscanned.</summary>
+    private const int MaxInputLength = 64;
+
     private static string? Normalize(string? input)
     {
-        if (string.IsNullOrWhiteSpace(input))
+        if (string.IsNullOrWhiteSpace(input) || input!.Length > MaxInputLength)
             return null;
 
-        var builder = new StringBuilder(input!.Length);
+        var builder = new StringBuilder(input.Length);
 
         foreach (var c in input)
         {
             if (c == ' ' || c == '.' || c == '-' || c == '\t')
                 continue;
+
+            // Upper-casing would fold look-alikes into ASCII (the long s 'ſ' becomes 'S', the
+            // dotless 'ı' becomes 'I'), so a number containing anything beyond ASCII is rejected.
+            if (c > '\x7E')
+                return null;
 
             builder.Append(char.ToUpperInvariant(c));
         }

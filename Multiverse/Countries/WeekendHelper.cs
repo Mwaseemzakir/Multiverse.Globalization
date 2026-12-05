@@ -9,13 +9,13 @@ namespace Multiverse.Globalization.Countries;
 /// </summary>
 public static class WeekendHelper
 {
-    private static readonly DayOfWeek[] SaturdaySunday = [DayOfWeek.Saturday, DayOfWeek.Sunday];
-    private static readonly DayOfWeek[] FridaySaturday = [DayOfWeek.Friday, DayOfWeek.Saturday];
-    private static readonly DayOfWeek[] FridayOnly = [DayOfWeek.Friday];
-    private static readonly DayOfWeek[] SaturdayOnly = [DayOfWeek.Saturday];
-    private static readonly DayOfWeek[] FridaySunday = [DayOfWeek.Friday, DayOfWeek.Sunday];
+    private static readonly IReadOnlyList<DayOfWeek> SaturdaySunday = ReadOnly.List(new[] { DayOfWeek.Saturday, DayOfWeek.Sunday });
+    private static readonly IReadOnlyList<DayOfWeek> FridaySaturday = ReadOnly.List(new[] { DayOfWeek.Friday, DayOfWeek.Saturday });
+    private static readonly IReadOnlyList<DayOfWeek> FridayOnly = ReadOnly.List(new[] { DayOfWeek.Friday });
+    private static readonly IReadOnlyList<DayOfWeek> SaturdayOnly = ReadOnly.List(new[] { DayOfWeek.Saturday });
+    private static readonly IReadOnlyList<DayOfWeek> FridaySunday = ReadOnly.List(new[] { DayOfWeek.Friday, DayOfWeek.Sunday });
 
-    private static readonly Dictionary<string, IReadOnlyList<DayOfWeek>> _data = InitializeData();
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<DayOfWeek>> _data = ReadOnly.Dictionary(InitializeData());
 
     /// <summary>The weekend observed in most of the world: Saturday and Sunday.</summary>
     public static IReadOnlyList<DayOfWeek> Default => SaturdaySunday;

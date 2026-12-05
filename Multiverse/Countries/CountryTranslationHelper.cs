@@ -11,10 +11,10 @@ public static class CountryTranslationHelper
     internal static IReadOnlyDictionary<string, string> GetTranslationsForCountry(string alpha2Code)
     {
         if (string.IsNullOrWhiteSpace(alpha2Code))
-            return new Dictionary<string, string>();
-        return _data.TryGetValue(alpha2Code.ToUpperInvariant(), out var t)
+            return Empty;
+        return _all.Value.TryGetValue(alpha2Code.ToUpperInvariant(), out var t)
             ? t
-            : [];
+            : Empty;
     }
 
     internal static string? GetTranslation(string countryAlpha2, string languageAlpha2)
@@ -28,7 +28,12 @@ public static class CountryTranslationHelper
     }
 
     /// <summary>All country-name translations keyed by country or supplemental area code.</summary>
-    public static IReadOnlyDictionary<string, Dictionary<string, string>> All => _data;
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> All => _all.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> _all =
+        new(() => ReadOnly.OfDictionaries(_data));
+
+    private static readonly IReadOnlyDictionary<string, string> Empty = ReadOnly.Dictionary(new Dictionary<string, string>());
 
     private static Dictionary<string, Dictionary<string, string>> InitializeData()
     {

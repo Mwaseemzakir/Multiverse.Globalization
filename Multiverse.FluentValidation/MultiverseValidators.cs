@@ -57,7 +57,7 @@ public static class MultiverseValidators
     /// <param name="rule">The rule being built.</param>
     /// <param name="country">Selects the country code (or name) from the object being validated.</param>
     public static IRuleBuilderOptions<T, string> IsPhoneNumberFor<T>(this IRuleBuilder<T, string> rule, Func<T, string?> country)
-        => rule.Must((root, value) => IsBlank(value) || Check(country(root), c => c.PhoneFormat is null || c.IsValidPhoneNumber(value)))
+        => rule.Must((root, value) => IsBlank(value) || Check(country(root), c => c.PhoneFormat is null ? PhoneNumber.IsWellFormed(value) : c.IsValidPhoneNumber(value)))
             .WithErrorCode("PhoneNumber")
             .WithMessage("'{PropertyName}' is not a valid phone number for the selected country.");
 

@@ -23,8 +23,16 @@ public sealed class HolidayCalendar
     private const int MinYear = 1583;
     private const int MaxYear = 9999;
 
+    /// <summary>
+    /// Years kept per cache. Calendars live for the life of the process — one per country and
+    /// per subdivision asked for — and the year comes from the caller, so an unbounded cache
+    /// would let anyone walking 1583–9999 across every calendar exhaust memory.
+    /// </summary>
+    private const int MaxCachedYears = 16;
+
     private readonly Dictionary<int, IReadOnlyList<HolidayOccurrence>> _holidaysByYear = [];
-    private readonly object _holidaysByYearLock = new();
+    private readonly Dictionary<int, HashSet<DateTime>> _daysOffByYear = [];
+    private readonly object _cacheLock = new();
 
     internal HolidayCalendar(Country country, Subdivision? subdivision)
     {
@@ -82,12 +90,13 @@ public sealed class HolidayCalendar
         if (year < MinYear || year > MaxYear)
             throw new ArgumentOutOfRangeException(nameof(year), "Year must be between 1583 and 9999.");
 
-        lock (_holidaysByYearLock)
+        lock (_cacheLock)
         {
             if (_holidaysByYear.TryGetValue(year, out var cached))
                 return cached;
 
             var resolved = ResolveHolidays(year);
+            MakeRoom(_holidaysByYear, year);
             _holidaysByYear[year] = resolved;
             return resolved;
         }
@@ -127,12 +136,40 @@ public sealed class HolidayCalendar
     public bool IsHoliday(DateTime date)
     {
         var target = date.Date;
+        return GetDaysOff(target.Year).Contains(target);
+    }
 
-        foreach (var holiday in GetHolidaysOn(target))
-            if (IsDayOff(holiday.Type))
-                return true;
+    /// <summary>
+    /// The observed dates of every day-off holiday that falls in a year, substitute days carried
+    /// over from the neighbouring years included. Working-day arithmetic asks this once per day
+    /// it steps over, so it is a set lookup rather than a fresh range query each time.
+    /// </summary>
+    private HashSet<DateTime> GetDaysOff(int year)
+    {
+        lock (_cacheLock)
+        {
+            if (_daysOffByYear.TryGetValue(year, out var cached))
+                return cached;
 
-        return false;
+            var daysOff = new HashSet<DateTime>(
+                GetHolidays(new DateTime(year, 1, 1), new DateTime(year, 12, 31))
+                    .Where(h => IsDayOff(h.Type))
+                    .Select(h => h.ObservedDate));
+
+            MakeRoom(_daysOffByYear, year);
+            _daysOffByYear[year] = daysOff;
+            return daysOff;
+        }
+    }
+
+    /// <summary>Keeps a per-year cache within <see cref="MaxCachedYears"/> by dropping the year farthest away.</summary>
+    private static void MakeRoom<T>(Dictionary<int, T> cache, int year)
+    {
+        if (cache.Count < MaxCachedYears)
+            return;
+
+        var farthest = cache.Keys.OrderByDescending(y => Math.Abs(y - year)).First();
+        cache.Remove(farthest);
     }
 
     /// <summary>
@@ -166,13 +203,25 @@ public sealed class HolidayCalendar
     /// </summary>
     /// <param name="date">The starting date.</param>
     /// <param name="businessDays">Working days to add; may be negative.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The result would fall outside the range of <see cref="DateTime"/>.
+    /// </exception>
     public DateTime AddBusinessDays(DateTime date, int businessDays)
     {
         if (businessDays == 0)
             return date.Date;
 
-        var remaining = Math.Abs(businessDays);
+        // Each business day takes at least one calendar day, so a count larger than the days
+        // left before DateTime runs out can never succeed; refuse it up front instead of walking
+        // millions of days first. (long arithmetic: Math.Abs(int.MinValue) would overflow.)
+        long remaining = Math.Abs((long)businessDays);
         var current = date.Date;
+        var available = businessDays > 0
+            ? (DateTime.MaxValue.Date - current).Days
+            : (current - DateTime.MinValue.Date).Days;
+
+        if (remaining > available)
+            throw new ArgumentOutOfRangeException(nameof(businessDays), "The result would fall outside the supported date range.");
 
         while (remaining > 0)
         {
@@ -198,12 +247,18 @@ public sealed class HolidayCalendar
             throw new ArgumentException("The end of the range must not precede its start.", nameof(to));
 
         var count = 0;
+        var last = to.Date;
 
-        for (var day = from.Date; day <= to.Date; day = day.AddDays(1))
+        // Stop on the last day rather than stepping past it: one day beyond DateTime.MaxValue
+        // would throw.
+        for (var day = from.Date; ; day = day.AddDays(1))
+        {
             if (IsWorkingDay(day))
                 count++;
 
-        return count;
+            if (day == last)
+                return count;
+        }
     }
 
     /// <inheritdoc/>
